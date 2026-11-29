@@ -69,7 +69,9 @@ MAX_TOTAL, MAX_HEAVY = int(os.environ.get("MG_MAX", "4")), int(os.environ.get("M
 # waited 314 of 342 minutes while CPU was under 50% and over 6 GB free): beyond MAX_TOTAL, up to MAX_FLEX at once
 # while the machine's CPU over the last minute is under FLEX_CPU %, as many more a minute as that room holds (FLEX_START;
 # a new job's load shows the minute after); the memory budget still decides. While WRF runs: MAX_TOTAL as before.
-MAX_FLEX = int(os.environ.get("MG_MAX_FLEX", "8"))
+# 10 since 29.11.2026 (the owner: "Yes, raise to 10"): 17-20 Riga, 213 of 223 waiting job-minutes were "all 8 slots
+# busy" with the CPU under 50%, the slots held by long light jobs (world mixes, swell, waves) when the 12Z runs came in.
+MAX_FLEX = int(os.environ.get("MG_MAX_FLEX", "10"))
 FLEX_CPU = float(os.environ.get("MG_FLEX_CPU", "75"))
 # Starts beyond MAX_TOTAL a minute by the CPU room left under FLEX_CPU, a new job counted at FLEX_START % (3 of the
 # Tower's 20 threads), at least one (the owner, 29.10.2026, the 07:45-08:00 Riga crunch: up to 8 jobs waited with 5-6
