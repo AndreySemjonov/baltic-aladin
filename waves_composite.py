@@ -55,7 +55,9 @@ SEAS = ("VMDR_SW1", "VTM01_WW", "VMDR_WW")
 ZOOMS = range(3, 8)
 FADE_KM = 40
 STEPS = list(range(0, 48)) + list(range(48, 145, 3)) + list(range(150, 241, 6))
-BLOCK = 4  # hours a process reads at once: 6 until the seas' three variables (17.11.2026) kept the memory as it was
+# Hours a process reads at once: 6 until the seas' three variables (17.11.2026) kept the memory as it was; 2 since
+# 01.12.2026 (the owner: "Yes, A and B"): at 4 the worker reached 23-25 GB and the kernel killed it on a full Tower.
+BLOCK = 2
 CREDIT = "E.U. Copernicus Marine Service Information (BAL, NWS, IBI, BS, MED wave forecasts); Deutscher Wetterdienst (DWD), EWAM (CC BY 4.0)"
 
 

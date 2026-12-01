@@ -626,7 +626,7 @@ def mem_shapes():
 def mem_need(job):
     """A job's planned memory (MB): its usual peak (mem_peaks), outside WRF times its shape (mem_shapes)."""
     usual = mem_peaks(job)[0]
-    if _shape["wrf"]:
+    if _shape["wrf"] or job.peak:
         return usual
     return int(usual * mem_shapes().get(job.name, 1))
 
@@ -1126,10 +1126,11 @@ def main():
         # planned at a guess: mix-world at 1.5 GB used 4.0 during WRF, 21.10.2026).
         reserved = sum(max(mem_need(by_name[n]), used_mb(n)) for n in list(running) + others if n in by_name)
         # What the machine really has for a new job: free now, less what the jobs started in the last RAMP_S still have
-        # to take to reach their usual peak (B).
+        # to take to reach their usual peak (B), and a `peak` job's for its whole run (its next block's peak, 01.12.2026).
         available = mem_available()
         if available is not None:
-            available -= sum(max(mem_need(r.job) - used_mb(n), 0) for n, r in running.items() if now - r.started < RAMP_S)
+            available -= sum(max(mem_need(r.job) - used_mb(n), 0) for n, r in running.items()
+                             if now - r.started < RAMP_S or r.job.peak)
         plan_cap = budget * (1 if wrf else OVERCOMMIT)
         for name in [n for n in _ids if n not in running and n not in others]:
             del _ids[name]

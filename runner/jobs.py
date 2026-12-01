@@ -54,6 +54,9 @@ class Job:
     mem_mb: int = 0
     tiny: bool = False
     mac: bool = False
+    # Plans its whole peak for its whole run (no shape discount, its quiet minutes not lent to new jobs): a job whose
+    # peaks come back block after block (the owner, 01.12.2026: the waves, 31-35 GB planned at 11.9, killed out of memory).
+    peak: bool = False
 
 
 COPERNICUS = ["COPERNICUSMARINE_SERVICE_USERNAME", "COPERNICUSMARINE_SERVICE_PASSWORD"]
@@ -168,7 +171,7 @@ JOBS = [
     # owner, 22.10.2026). A look every 30 min costs one listing at the agency when nothing is new.
     Job("water", ["water_home.py"], every=30, live_needs=COPERNICUS),
     # One worker at home (22.10.2026: three peaked at 10.5 GB, killed out of memory; then it waited for 14 GB free).
-    Job("waves", ["waves_composite.py", "--workers", "1"], every=720, heavy=True, needs=COPERNICUS, priority=3),
+    Job("waves", ["waves_composite.py", "--workers", "1"], every=720, heavy=True, needs=COPERNICUS, priority=3, peak=True),
     # The world's swell apart (Copernicus' global waves: ~20 min, ~650 MB a run; the owner, 17.11.2026: "Yes, world swell").
     Job("swell-world", ["swell_world.py"], every=720, heavy=True, needs=COPERNICUS, priority=3),
     Job("sea-world", ["sea_world.py"], every=1440, heavy=True, needs=COPERNICUS, timeout=240, priority=3),
