@@ -35,7 +35,12 @@ from metnordic_map import EARTH_WEB, USER_AGENT, mercator_y
 # DWD's open data since early December 2026 (the old weather/nwp/icon-eu/grib/<hour>/<var>/...grib2.bz2 gone, our
 # ICON-EU maps stuck on the 3 Dec 00 UTC run, the owner's snow map, 8.12.2026): one folder per variable, then the
 # run, plain GRIB2 per hour: v1/m/icon-eu/p/<VAR>[/lvt1/100/lv1/<Pa>]/r/<YYYY-MM-DDTHH:00>/s/PT<hhh>H00M.grib2.
-BASE = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p"
+ROOT = "https://opendata.dwd.de/weather/nwp/v1/m"
+BASE = f"{ROOT}/icon-eu/p"
+# The regular grid DWD's old files had (0.0625 degrees, rows from the south), now made here from the v1 files
+# (ICON's own triangles, to_regular).
+REGULAR = {"Ni": 1377, "Nj": 657, "latitudeOfFirstGridPointInDegrees": 29.5, "longitudeOfFirstGridPointInDegrees": -23.5,
+           "iDirectionIncrementInDegrees": 0.0625, "jDirectionIncrementInDegrees": 0.0625, "jScansPositively": 1}
 # The Baltic Sea: Denmark to the Gulf of Bothnia and the Gulf of Finland.
 SOUTH, NORTH, WEST, EAST = 53.5, 66.0, 9.0, 31.0
 DEGREES_PER_PIXEL = 0.0625  # the model's grid, along the longitude
@@ -61,9 +66,9 @@ def exists(address):
         return False
 
 
-def invariant_message(variable):
-    """A time-invariant field (FR_LAND, FR_LAKE), published with each run as its hour 0."""
-    folder = f"{BASE}/{variable}/r/"
+def invariant_message(variable, model="icon-eu"):
+    """A time-invariant field (FR_LAND, FR_LAKE, CLAT, CLON), published with each run as its hour 0."""
+    folder = f"{ROOT}/{model}/p/{variable}/r/"
     for attempt in range(3):
         try:
             listing = urllib.request.urlopen(request(folder), timeout=60).read().decode()
@@ -120,9 +125,13 @@ def download(run, step, variable, level=None):
 
 
 def decode(data):
-    """Grid description and values (ecCodes is not thread safe: main thread only)."""
+    """Grid description and values (ecCodes is not thread safe: main thread only); a v1 file on ICON's own triangles
+    put on REGULAR first."""
     handle = eccodes.codes_new_from_message(data)
     try:
+        if eccodes.codes_get(handle, "gridType") == "unstructured_grid":
+            native = eccodes.codes_get_values(handle)
+            return {key: REGULAR[key] for key in GRID_KEYS}, to_regular(native, "icon-eu", REGULAR)
         ni, nj = eccodes.codes_get(handle, "Ni"), eccodes.codes_get(handle, "Nj")
         grid = {key: eccodes.codes_get(handle, key) for key in (
             "latitudeOfFirstGridPointInDegrees", "longitudeOfFirstGridPointInDegrees",
@@ -131,6 +140,46 @@ def decode(data):
     finally:
         eccodes.codes_release(handle)
     return grid, values
+
+
+GRID_KEYS = ("latitudeOfFirstGridPointInDegrees", "longitudeOfFirstGridPointInDegrees",
+             "iDirectionIncrementInDegrees", "jDirectionIncrementInDegrees", "jScansPositively")
+_regrids = {}
+
+
+def to_regular(values, model, grid, reach_km=None):
+    """A field on ICON's own triangles (DWD's v1 files since December 2026: grid template 101, no regular lat/lon any
+    more) on a regular grid, rows from the south: each pixel the three nearest cells by distance (as world_tiles.py's
+    ICON global); NaN past `reach_km` from every cell (outside the model's area). The cells' places (CLAT, CLON) read
+    once a process."""
+    key = (model, values.size)
+    if key not in _regrids:
+        from scipy.spatial import cKDTree
+
+        def places(variable):
+            handle = eccodes.codes_new_from_message(invariant_message(variable, model))
+            try:
+                return np.radians(eccodes.codes_get_values(handle))
+            finally:
+                eccodes.codes_release(handle)
+        lat, lon = places("CLAT"), places("CLON")
+        if lat.size != values.size:
+            raise SystemExit(f"{model}: {values.size} values but {lat.size} cell places")
+        tree = cKDTree(np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], axis=1))
+        glat = np.radians(grid["latitudeOfFirstGridPointInDegrees"] + np.arange(grid["Nj"]) * grid["jDirectionIncrementInDegrees"])
+        glon = np.radians(grid["longitudeOfFirstGridPointInDegrees"] + np.arange(grid["Ni"]) * grid["iDirectionIncrementInDegrees"])
+        la, lo = np.meshgrid(glat, glon, indexing="ij")
+        points = np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)], axis=-1).reshape(-1, 3)
+        distance, nearest = tree.query(points, k=3, workers=-1)
+        share = 1 / np.maximum(distance, 1e-9)
+        share /= share.sum(axis=1, keepdims=True)
+        far = distance[:, 0] > reach_km / 6371 if reach_km else None
+        _regrids[key] = (nearest, share.astype(np.float32), far)
+    nearest, share, far = _regrids[key]
+    out = (values.astype(np.float32)[nearest] * share).sum(axis=1)
+    if far is not None:
+        out[far] = np.nan
+    return out.reshape(grid["Nj"], grid["Ni"])
 
 
 class Sampler:

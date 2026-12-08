@@ -19,6 +19,8 @@ USER_AGENT = "baltic-aladin (https://github.com/AndreySemjonov/baltic-aladin)"
 # The grid: rows from the south (43.18N), columns from 3.94W, every 0.02 degrees.
 NI, NJ, LAT0, LON0, STEP = 1215, 746, 43.18, -3.94, 0.02
 LAST = 48
+D2_GRID = {"Ni": NI, "Nj": NJ, "latitudeOfFirstGridPointInDegrees": LAT0, "longitudeOfFirstGridPointInDegrees": LON0,
+           "iDirectionIncrementInDegrees": STEP, "jDirectionIncrementInDegrees": STEP}
 FADE_KM = 50
 
 
@@ -66,6 +68,10 @@ def decode(data):
     finally:
         eccodes.codes_release(handle)
     values[values == missing] = np.nan
+    if values.size != NI * NJ:
+        # DWD's v1 files: ICON-D2's own triangles, put on the old regular grid; nothing past 5 km from a cell (its area).
+        import iconeu_map
+        return iconeu_map.to_regular(values, "icon-d2", D2_GRID, reach_km=5)
     return values.reshape(NJ, NI)
 
 
