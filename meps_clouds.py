@@ -10,6 +10,8 @@ cloud tops (<time>-sky.pack, red: the brightness temperature of MEPS's outgoing 
 B too"): the cover says how much cloud, the tops what it looks like inside a deck (low grey, high and frontal tops cold).
 Green: the cloud's thickness (top less base altitude), sqrt(m / 4000) x 255: a low deck's tops are all one temperature,
 its thick and thin parts are what a daylight satellite shows as its shapes (the owner, 01.11.2026, "Thickness (option 1)").
+And the snow on the ground (tiles/meps-snow, <time>-snow.pack, tiler.snow_rgb as ICON-EU's): the Snow map's MEPS choice,
+2.5 km over the Nordics and the Baltic (the owner, 08.12.2026: "Let's make B only ... we can choose which model we look").
 
     python meps_clouds.py [--force] [--local DIR] [--hours N]
 """
@@ -28,6 +30,8 @@ FADE_KM = 50
 NAMES = ("low_type_cloud_area_fraction", "medium_type_cloud_area_fraction", "high_type_cloud_area_fraction")
 CREDIT = "MEPS, MET Norway (CC BY 4.0)"
 OLR = "integral_of_toa_outgoing_longwave_flux_wrt_time"
+# SURFEX's snow depth on land (m); not SFX_H_SNOW, which is the snow on frozen lakes only.
+SNOW = "SFX_DSN_T_ISBA"
 
 
 def tops_rgb(olr, thick):
@@ -66,7 +70,9 @@ def main():
     run_time = datetime.strptime(stamp, "%Y%m%dT%H").replace(tzinfo=timezone.utc)
     out = tiler.Run("meps-cloud", run_time, ZOOMS, "MEPS 2.5 km (clouds in layers)", CREDIT, force,
                     local and f"{local}/meps-cloud")
-    if not out.wanted:
+    snow = tiler.Run("meps-snow", run_time, ZOOMS, "MEPS 2.5 km (snow on the ground)", CREDIT, force,
+                     local and f"{local}/meps-snow")
+    if not out.wanted and not snow.wanted:
         print(f"MEPS {stamp} already published")
         return
     x, y = data["x"].values, data["y"].values
@@ -101,6 +107,12 @@ def main():
     before = None
     for k, when in enumerate(times):
         t = int(when.astype("datetime64[s]").astype(int))
+        if snow.wanted:
+            depth = data[SNOW].isel(time=k).values.squeeze() * 100
+            if np.isfinite(depth).any():
+                snow.put(t, tiler.pack(placement, sample, lambda at: tiler.snow_rgb(at(depth)), km=km), "snow")
+        if not out.wanted:
+            continue
         low, mid, high = (np.nan_to_num(data[n].isel(time=k).values.squeeze()) for n in NAMES)
         # Accumulated since the run's start: the hour's mean is this hour's less the last's (none at the run's own hour).
         total = np.abs(data[OLR].isel(time=k).values.squeeze().astype(np.float64))
@@ -112,7 +124,11 @@ def main():
                 thick = (np.nan_to_num(data["cloud_top_altitude"].isel(time=k).values.squeeze())
                          - np.nan_to_num(data["cloud_base_altitude"].isel(time=k).values.squeeze()))
                 out.put(t, tiler.pack(placement, sample, lambda at: tops_rgb(at(olr), at(thick)), km=km), "sky")
-    out.finish(area={"south": box[0], "north": box[1], "west": box[2], "east": box[3]})
+    area = {"south": box[0], "north": box[1], "west": box[2], "east": box[3]}
+    if out.wanted:
+        out.finish(area=area)
+    if snow.wanted and snow.frames:
+        snow.finish(area=area)
     print(f"MEPS {stamp}: done")
 
 
