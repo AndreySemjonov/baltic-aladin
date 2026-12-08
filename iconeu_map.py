@@ -16,7 +16,6 @@ resolution and writes one PNG per hour, in the same format as the MET Nordic map
     python iconeu_map.py site/icon-eu 2026093012   a given run
     python iconeu_map.py --check                   print the newest complete main run
 """
-import bz2
 import json
 import math
 import re
@@ -33,7 +32,10 @@ from PIL import Image
 
 from metnordic_map import EARTH_WEB, USER_AGENT, mercator_y
 
-BASE = "https://opendata.dwd.de/weather/nwp/icon-eu/grib"
+# DWD's open data since early December 2026 (the old weather/nwp/icon-eu/grib/<hour>/<var>/...grib2.bz2 gone, our
+# ICON-EU maps stuck on the 3 Dec 00 UTC run, the owner's snow map, 8.12.2026): one folder per variable, then the
+# run, plain GRIB2 per hour: v1/m/icon-eu/p/<VAR>[/lvt1/100/lv1/<Pa>]/r/<YYYY-MM-DDTHH:00>/s/PT<hhh>H00M.grib2.
+BASE = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p"
 # The Baltic Sea: Denmark to the Gulf of Bothnia and the Gulf of Finland.
 SOUTH, NORTH, WEST, EAST = 53.5, 66.0, 9.0, 31.0
 DEGREES_PER_PIXEL = 0.0625  # the model's grid, along the longitude
@@ -43,11 +45,8 @@ VARIABLES = ("U_10M", "V_10M", "VMAX_10M")
 
 def url(run, step, variable, level=None):
     """A single-level field's file, or with `level` (hPa) a pressure level's ("U", "V")."""
-    if level:
-        return (f"{BASE}/{run[8:]}/{variable.lower()}/"
-                f"icon-eu_europe_regular-lat-lon_pressure-level_{run}_{step:03d}_{level}_{variable}.grib2.bz2")
-    return (f"{BASE}/{run[8:]}/{variable.lower()}/"
-            f"icon-eu_europe_regular-lat-lon_single-level_{run}_{step:03d}_{variable}.grib2.bz2")
+    where = f"{variable}/lvt1/100/lv1/{level * 100}" if level else variable
+    return f"{BASE}/{where}/r/{run[:4]}-{run[4:6]}-{run[6:8]}T{run[8:10]}%3A00/s/PT{step:03d}H00M.grib2"
 
 
 def request(address, method="GET"):
@@ -63,16 +62,16 @@ def exists(address):
 
 
 def invariant_message(variable):
-    """A time-invariant field (FR_LAND, FR_LAKE), published with each day's 00 UTC run."""
-    folder = f"{BASE}/00/{variable.lower()}/"
+    """A time-invariant field (FR_LAND, FR_LAKE), published with each run as its hour 0."""
+    folder = f"{BASE}/{variable}/r/"
     for attempt in range(3):
         try:
             listing = urllib.request.urlopen(request(folder), timeout=60).read().decode()
-            name = re.search(rf'href="(icon-eu_europe_regular-lat-lon_time-invariant_\d{{10}}_{variable}\.grib2\.bz2)"', listing)
-            if not name:
+            runs = re.findall(r'href="(\d{4}-\d\d-\d\dT\d\d%3A00)/"', listing)
+            if not runs:
                 raise SystemExit(f"no ICON-EU {variable} file online")
-            with urllib.request.urlopen(request(folder + name.group(1)), timeout=120) as reply:
-                return bz2.decompress(reply.read())
+            with urllib.request.urlopen(request(f"{folder}{max(runs)}/s/PT000H00M.grib2"), timeout=120) as reply:
+                return reply.read()
         except (urllib.error.URLError, OSError):
             if attempt == 2:
                 raise
@@ -114,7 +113,7 @@ def download(run, step, variable, level=None):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(request(url(run, step, variable, level)), timeout=120) as reply:
-                return bz2.decompress(reply.read())
+                return reply.read()
         except (urllib.error.URLError, OSError, EOFError):
             if attempt == 2:
                 raise

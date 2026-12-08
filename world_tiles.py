@@ -21,7 +21,6 @@ four above): ukmo-global, from Open-Meteo's open data on AWS as ICON.
     python world_tiles.py gfs|ecmwf|icon|gdps|ukmo-global --local DIR  write to DIR, no upload (a test; --steps 0,24)
     python world_tiles.py ecmwf --workers 3                ECMWF 9 km's hours on 3 processes (the same packs)
 """
-import bz2
 import io
 import json
 import math
@@ -98,7 +97,9 @@ MODELS = {
 # about 8 GB more to keep).
 ICON_STEPS = list(range(0, 79)) + list(range(81, 181, 3))
 GDPS_STEPS = list(range(0, 85)) + list(range(87, 241, 3))
-ICON_URL = "https://opendata.dwd.de/weather/nwp/icon/grib/{hour}/{folder}/icon_global_icosahedral_{kind}_{run}{step}_{name}.grib2.bz2"
+# DWD's open data since about 1 December 2026 (iconeu_map.py): a folder per variable, then the run, plain GRIB2 per hour
+# (the grid's CLAT/CLON with each run as its hour 0). The old icon/grib/... gone: ICON stuck on 30 Nov 12 UTC.
+ICON_URL = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p/{name}/r/{run}/s/PT{step:03d}H00M.grib2"
 GDPS_URL = ("{host}/{day}/WXO-DD/model_gdps/15km/{hour}/{step:03d}/"
             "{day}T{hour}Z_MSC_GDPS_{name}_LatLon0.15_PT{step:03d}H.grib2")
 # Canada's high-performance mirror first (its main datamart timed out from GitHub's runners,
@@ -361,9 +362,7 @@ def exists(url):
 
 
 def icon_url(run, folder, name, step=None):
-    kind = "time-invariant" if step is None else "single-level"
-    return ICON_URL.format(hour=run.strftime("%H"), folder=folder, kind=kind, run=run.strftime("%Y%m%d%H"),
-                           step="" if step is None else "_%03d" % step, name=name)
+    return ICON_URL.format(name=name, run=run.strftime("%Y-%m-%dT%H%%3A00"), step=step or 0)
 
 
 def icon_newest_run():
@@ -514,8 +513,8 @@ def icon_steps(run, steps):
     """ICON's wind and gust at each step, its triangles' values put on ICON_GRID (the three nearest
     cells, by distance)."""
     from scipy.spatial import cKDTree
-    lat = np.radians(grib_values(bz2.decompress(fetch_bytes(icon_url(run, "clat", "CLAT")))))
-    lon = np.radians(grib_values(bz2.decompress(fetch_bytes(icon_url(run, "clon", "CLON")))))
+    lat = np.radians(grib_values(fetch_bytes(icon_url(run, "clat", "CLAT"))))
+    lon = np.radians(grib_values(fetch_bytes(icon_url(run, "clon", "CLON"))))
     tree = cKDTree(np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], axis=1))
     glat = np.radians(90 - np.arange(ICON_GRID["Nj"]) * 0.125)
     glon = np.radians(np.arange(ICON_GRID["Ni"]) * 0.125)
@@ -536,7 +535,7 @@ def icon_steps(run, steps):
                                     ("tcc", "clct", "CLCT"), ("msl", "pmsl", "PMSL")):
             data = fetch_bytes(icon_url(run, folder, name, step))
             if data is not None:
-                files[param] = bz2.decompress(data)
+                files[param] = data
         return step, files
     with ThreadPoolExecutor(max_workers=3) as pool:
         for step, files in pool.map(fetch, steps):

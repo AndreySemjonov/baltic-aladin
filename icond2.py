@@ -4,7 +4,6 @@ regular latitude-longitude grid: the newest run whose hours are all out, its fie
 (one bzip2'd GRIB2 file each), and how much it counts at a place: 1 inside, falling to 0 over the
 last 50 km to its area's edge and its corners without data.
 """
-import bz2
 import re
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -13,8 +12,9 @@ from datetime import datetime, timezone
 import eccodes
 import numpy as np
 
-BASE = "https://opendata.dwd.de/weather/nwp/icon-d2/grib/{hour:02d}/{var}/"
-FILE = "icon-d2_germany_regular-lat-lon_single-level_{run}_{step:03d}_2d_{var}.grib2.bz2"
+# DWD's open data since early December 2026 (iconeu_map.py): a folder per variable, then the run, plain GRIB2 per hour.
+BASE = "https://opendata.dwd.de/weather/nwp/v1/m/icon-d2/p/{var}/r/"
+FILE = "{run}/s/PT{step:03d}H00M.grib2"
 USER_AGENT = "baltic-aladin (https://github.com/AndreySemjonov/baltic-aladin)"
 # The grid: rows from the south (43.18N), columns from 3.94W, every 0.02 degrees.
 NI, NJ, LAT0, LON0, STEP = 1215, 746, 43.18, -3.94, 0.02
@@ -29,28 +29,28 @@ def get(url, timeout=120):
 
 
 def newest_run(var="vmax_10m"):
-    """The newest run (UTC datetime) with all its hours out, else None: every run's folder looked
-    at (one that can't be read just skipped)."""
-    complete = []
-    for hour in range(0, 24, 3):
+    """The newest run (UTC datetime) with all its hours out, else None: the runs listed, newest first, the first
+    whose last hour is there."""
+    try:
+        listing = get(BASE.format(var=var.upper()), timeout=60).decode()
+    except OSError:
+        return None
+    for name in sorted(set(re.findall(r'href="(\d{4}-\d\d-\d\dT\d\d%3A00)/"', listing)), reverse=True):
+        last = BASE.format(var=var.upper()) + FILE.format(run=name, step=LAST)
         try:
-            listing = get(BASE.format(hour=hour, var=var), timeout=60).decode()
+            urllib.request.urlopen(urllib.request.Request(last, method="HEAD", headers={"User-Agent": USER_AGENT}), timeout=60).close()
         except OSError:
             continue
-        found = set(re.findall(r"single-level_(\d{10})_(\d{3})_2d", listing))
-        complete += [run for run, step in found if step == f"{LAST:03d}"]
-    if not complete:
-        return None
-    return datetime.strptime(max(complete), "%Y%m%d%H").replace(tzinfo=timezone.utc)
+        return datetime.strptime(name, "%Y-%m-%dT%H%%3A00").replace(tzinfo=timezone.utc)
+    return None
 
 
 def download(run, var, step):
     """One hour's file, unzipped (GRIB2 bytes)."""
-    name = run.strftime("%Y%m%d%H")
-    url = BASE.format(hour=run.hour, var=var) + FILE.format(run=name, step=step, var=var)
+    url = BASE.format(var=var.upper()) + FILE.format(run=run.strftime("%Y-%m-%dT%H%%3A00"), step=step)
     for attempt in range(3):
         try:
-            return bz2.decompress(get(url))
+            return get(url)
         except OSError:
             if attempt == 2:
                 raise
