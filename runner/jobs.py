@@ -95,7 +95,9 @@ JOBS = [
     # Three processes (the owner, 23.10.2026: "ECMWF on more workers"; 77 min at home against GitHub's ~40): 9 hours in
     # 143 s against 305 with the sampler's copy gone, 7.9 GB for the container (measured at home).
     Job("world-ecmwf", ["world_tiles.py", "ecmwf", "--workers", "3"], watch=[("ecmwf_ifs", 6)], heavy=True, mem_mb=9000),
-    Job("world-icon", ["world_tiles.py", "icon"], watch=[("dwd_icon", 6)], priority=3),
+    # every=60 (8.12.2026): Open-Meteo's ICON copies (dwd_icon, dwd_icon_eu, dwd_icon_d2) stopped on 30.11.2026, so
+    # their watches never fire; the jobs read DWD's own v1 files when that copy is old.
+    Job("world-icon", ["world_tiles.py", "icon"], watch=[("dwd_icon", 6)], every=60, priority=3),
     Job("world-gdps", ["world_tiles.py", "gdps"], watch=[("cmc_gem_gdps_15km", 12)], every=60, priority=3),
     # The Met Office's global 10 km (the owner, 1.11.2026), its 00/12 UTC runs from the open data.
     Job("world-ukmo-global", ["world_tiles.py", "ukmo-global"], watch=[("ukmo_global_deterministic_10km", 12)], priority=3),
@@ -149,7 +151,7 @@ JOBS = [
     # The spots' short runs and ensembles.
     Job("gfs013", ["gfs013_points.py"], watch=[("ncep_gfs013", 6)], priority=1),
     Job("ecmwf-short", ["ecmwf_short_points.py"], watch=[("ecmwf_ifs", 6)], priority=1),
-    Job("icon-eu-short", ["iconeu_short_points.py"], watch=[("dwd_icon_eu", 3)], priority=1),
+    Job("icon-eu-short", ["iconeu_short_points.py"], watch=[("dwd_icon_eu", 3)], every=60, priority=1),
     # every=30: ENS's last step (360 h, what ens_points.py waits for) comes out after HRES's, some evenings after the 1.5 h
     # (27.10.2026 19:54 UTC: 12Z not complete, "00Z already published", the 12Z run marked seen and never made; the spots
     # kept the 00Z all day and went late at 20 h, the owner 28.10.2026: "Ensemble at the spots some problem?"). Due again
