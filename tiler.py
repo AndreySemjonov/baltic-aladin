@@ -160,7 +160,16 @@ def pack(placement, sample, encode, valid=None, km=None):
             return grid
         if (id(grid), n) not in averaged:
             from scipy.ndimage import uniform_filter
-            averaged[(id(grid), n)] = (grid, uniform_filter(grid, n, mode="nearest"))
+            # The cells with a value only: one NaN (MEPS snow is land only) ran down the filter's rows and blanked the
+            # whole zoom (the owner, 08.12.2026: the Snow map's MEPS "loads by squares"); NaN where all are missing.
+            known = np.isfinite(grid)
+            if known.all():
+                mean = uniform_filter(grid, n, mode="nearest")
+            else:
+                share = uniform_filter(known.astype(np.float32), n, mode="nearest")
+                total = uniform_filter(np.where(known, grid, 0).astype(np.float32), n, mode="nearest")
+                mean = np.where(share > 1e-6, total / np.maximum(share, 1e-6), np.nan)
+            averaged[(id(grid), n)] = (grid, mean)
         return averaged[(id(grid), n)][1]
 
     for key, (col, row, weight) in placement.parts.items():
@@ -296,4 +305,12 @@ if __name__ == "__main__":
     pick = lambda values, col, row: values[row.astype(int), col.astype(int)]  # noqa: E731
     pack(grid, pick, lambda at: (seen.setdefault(len(seen), at(board)), np.zeros(at(board).shape + (3,)))[1], km=1)
     assert abs(float(seen[0].mean()) - 0.5) < 0.1 and float(seen[1].mean()) in (0.0, 1.0), (seen[0].mean(), seen[1].mean())
+    # With a gap (sea in a land-only field) touching the sampled cell's 5 x 5 at zoom 4: the land's 7 there, not NaN
+    # (it was: one NaN blanked the zoom); zoom 7 (one cell a pixel) reads the gap's own NaN.
+    gappy = np.full((400, 400), 7.0, dtype=np.float32)
+    gappy[199:203, 190:201] = np.nan
+    gappy[10, 10] = np.nan
+    seen.clear()
+    pack(grid, pick, lambda at: (seen.setdefault(len(seen), at(gappy)), np.zeros(at(gappy).shape + (3,)))[1], km=1)
+    assert np.allclose(seen[0], 7) and np.isnan(seen[1]).all(), (seen[0].mean(), seen[1].mean())
     print("tiler: ok")
