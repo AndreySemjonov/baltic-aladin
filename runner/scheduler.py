@@ -117,13 +117,15 @@ WRF_MB = int(os.environ.get("MG_WRF_MB", "9000"))
 # 29.10.2026: World GFS 00Z failed on a passing NOMADS error at 07:27 Riga and was tried again only at 08:06; a run
 # killed out of memory (137) would most likely meet the same full machine, so it waits RETRY_S as before).
 RETRY_S, FIRST_RETRY_S, RETRIES = 45 * 60, 10 * 60, 3
+# Killed out of memory: docker's 137, or 247 when the kernel took measure.py's child (it exits with the child's -9).
+KILLED = (137, 247)
 # A job's exit when its source's server answered an error (5xx; ops/hook/sitecustomize.py).
 SOURCE_DOWN = 75
 
 
 def retry_after(mine):
     """How long after a failed run's start it is tried again (mine: the job's state)."""
-    return FIRST_RETRY_S if mine.get("fails") == 1 and mine.get("exit") != 137 else RETRY_S
+    return FIRST_RETRY_S if mine.get("fails") == 1 and mine.get("exit") not in KILLED else RETRY_S
 
 # Our own map packs kept on D: for the jobs (packcache.py; the owner, 23.10.2026: "Build on D"): mounted at /cache in
 # every job's container, trimmed to CACHE_GB every 10 minutes, least recently used first (a read touches a file). The
@@ -538,8 +540,10 @@ def mem_peaks(job, _cache={}):
     peaks = []
     try:
         with open(f"{STATS}/{job.name}.jsonl") as f:
-            for line in f.readlines()[-10:]:
-                peaks.append(json.loads(line).get("peak_rss_mb") or 0)
+            # The last 10 that worked (world-icon: 10 hourly "nothing new" runs at 65 MB set a 1.5 GB limit, and its
+            # 2.7 GB run every 12 h was killed twice, 9-11.12.2026). Read from the last 200 lines.
+            records = [json.loads(line) for line in f.readlines()[-200:]]
+            peaks = [r.get("peak_rss_mb") or 0 for r in records if r.get("worked") is not False][-10:]
     except (OSError, ValueError):
         pass
     peaks = sorted(p for p in peaks if p > 0)
@@ -1224,9 +1228,9 @@ def main():
                 flex_left -= 1
             is_live = job.name in live
             mine = state.setdefault(job.name, {})
-            limit = None if mine.get("exit") == 137 else mem_limit(job)
+            limit = None if mine.get("exit") in KILLED else mem_limit(job)
             if limit is None:
-                log(f"{job.name}: its last run was killed (137): this one without a memory limit")
+                log(f"{job.name}: its last run was killed ({mine.get('exit')}): this one without a memory limit")
             running[job.name] = Running(job, is_live, wanted if job.watch else None, _due_since.pop(job.name, now),
                                         cpu_shares(job, wrf), limit)
             mine["started"] = now
