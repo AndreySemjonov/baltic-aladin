@@ -626,9 +626,10 @@ class WrappedBilinear(maplib.Bilinear):
         return top + (bottom - top) * self.tj
 
 
-def encode(tiles, sizes=None):
+def encode(tiles, sizes=None, full=None):
     """Packed: "MGT1", the header's length, the header, the PNGs ({key: PNG bytes}); `sizes`:
-    each zoom's tile side (the weather tiles' by default)."""
+    each zoom's tile side (the weather tiles' by default); `full`: the keys whose alpha is 255 everywhere, listed in the
+    header so the apps don't fetch a set's tiles hidden under them (the rain map's data, the owner, 13.12.2026: "C1")."""
     sizes = sizes or SIZES
     header, offset, body = {}, 0, []
     for key, data in tiles.items():
@@ -636,8 +637,10 @@ def encode(tiles, sizes=None):
         body.append(data)
         offset += len(data)
     # The tiles' offsets count from the end of the header (8 + its length).
-    head = json.dumps({"sizes": {str(z): sizes[z] for z in sorted(sizes)}, "zooms": [min(sizes), max(sizes)], "tiles": header},
-                      separators=(",", ":")).encode()
+    meta = {"sizes": {str(z): sizes[z] for z in sorted(sizes)}, "zooms": [min(sizes), max(sizes)], "tiles": header}
+    if full:
+        meta["full"] = sorted("%d/%d/%d" % key for key in full if key in tiles)
+    head = json.dumps(meta, separators=(",", ":")).encode()
     return b"MGT1" + struct.pack("<I", len(head)) + head + b"".join(body)
 
 

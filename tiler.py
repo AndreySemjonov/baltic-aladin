@@ -151,7 +151,7 @@ def pack(placement, sample, encode, valid=None, km=None):
     tile's pixels) and the weight as alpha (0 where `valid(at)` says no). With `km` (the grid's
     spacing), a zoom whose pixel spans several cells samples their average, not one point of them
     (the owner, 01.11.2026, the dev map: "when zoom in/out clouds change its shape too")."""
-    tiles = {}
+    tiles, full = {}, set()
     averaged = {}
 
     def smooth(grid, z):
@@ -181,7 +181,9 @@ def pack(placement, sample, encode, valid=None, km=None):
         if alpha.max() == 0:
             continue
         tiles[key] = world_tiles.png(np.concatenate([rgb, alpha[..., None]], axis=-1).astype(np.uint8), "RGBA")
-    return world_tiles.encode(tiles, {z: SIZE for z in placement.zooms})
+        if alpha.min() == 255:
+            full.add(key)
+    return world_tiles.encode(tiles, {z: SIZE for z in placement.zooms}, full)
 
 
 # MARK: Publishing

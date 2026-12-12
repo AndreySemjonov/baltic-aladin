@@ -437,7 +437,7 @@ def frames(radar, newest_time, vy, vx, sets, domain, t0, shift, trim, weights=No
 
 def pack(domain, mm, cloud, snow, weight):
     """Tiles at zooms 3-6 (each zoom down: the means of 2 x 2)."""
-    tiles = {}
+    tiles, full = {}, set()
     level_mm, level_cloud, level_snow, level_w = mm, cloud, snow, weight
     for z in range(Z, 2, -1):
         k = Z - z
@@ -452,6 +452,8 @@ def pack(domain, mm, cloud, snow, weight):
                 rgb = tiler.rain_rgb(level_mm[sl], level_cloud[sl], level_snow[sl])
                 alpha = np.clip(np.rint(a * 255), 0, 255)
                 tiles[(z, x0 + tx, y0 + ty)] = world_tiles.png(np.concatenate([rgb, alpha[..., None]], -1).astype(np.uint8), "RGBA")
+                if alpha.min() == 255:
+                    full.add((z, x0 + tx, y0 + ty))
         if z > 3:
             # The next zoom out: whole parent tiles (a tile's padding when the corner is odd), then
             # the means of 2 x 2.
@@ -463,7 +465,7 @@ def pack(domain, mm, cloud, snow, weight):
                 v = np.pad(v, ((0, hh - v.shape[0]), (0, ww - v.shape[1])))
                 return v.reshape(hh // 2, 2, ww // 2, 2).mean(axis=(1, 3))
             level_mm, level_cloud, level_snow, level_w = down(level_mm), down(level_cloud), down(level_snow), down(level_w)
-    return world_tiles.encode(tiles, {z: 256 for z in range(3, Z + 1)})
+    return world_tiles.encode(tiles, {z: 256 for z in range(3, Z + 1)}, full)
 
 
 def main():
