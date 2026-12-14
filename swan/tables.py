@@ -34,6 +34,7 @@ import json
 import math
 import os
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -417,7 +418,7 @@ def make(spec, out):
     exe, env = os.environ.get("SWAN_EXE", "swan.exe"), {**os.environ, "OMP_NUM_THREADS": str(os.cpu_count() or 2)}
     failed = 0
     for k, (name, body) in enumerate(runs):
-        if (home / "out" / f"{ldir}{name}.bin.gz").exists():
+        if (home / "out" / f"{ldir}{name}.bin.gz").exists() or (home / "out" / ldir / "runs.pack").exists():
             continue
         run = home / "runs" / name
         run.mkdir(exist_ok=True)
@@ -435,6 +436,8 @@ def make(spec, out):
             "ways": WAYS, "sea": [0, 337.5], "periods": PERIODS, "heights": HEIGHTS, "winds": WINDS, "scales": SCALES, "levels": [level],
             "reeds": int(reeds.sum()),
             "made": time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())}
+    if bundle(home, ldir):
+        meta["packed"] = [level]
     if not ldir:
         meta["depth"], (meta["depthBase"], meta["depthStep"]) = meta["made"], depth_scale(*box_middle(box))
         if depthW != W:
@@ -455,6 +458,28 @@ def make(spec, out):
     if failed > len(runs) // 10:
         raise SystemExit(f"{spec['area']}: {failed} runs failed")
     return home
+
+
+def bundle(home, ldir=""):
+    """A level's runs as one file, AREA/out/<level dir>runs.pack, in the map tiles' pack layout (MGT1: "MGT1", the
+    header's length, its JSON {"tiles": {run: [offset, length]}}, the runs' gzipped bytes; the phones and the web read
+    each run's own byte range): one upload instead of 192 (the owner, 14.12.2026: "Yes, build packing", the file store's
+    writes). The pack's path, or None without runs."""
+    folder = home / "out" / ldir
+    files = sorted(folder.glob("[wc]-*.bin.gz"))
+    if not files:
+        return folder / "runs.pack" if (folder / "runs.pack").exists() else None
+    tiles, blobs, at = {}, [], 0
+    for f in files:
+        b = f.read_bytes()
+        tiles[f.name[:-len(".bin.gz")]] = [at, len(b)]
+        blobs.append(b)
+        at += len(b)
+    head = json.dumps({"sizes": {}, "tiles": tiles}, separators=(",", ":")).encode()
+    (folder / "runs.pack").write_bytes(b"MGT1" + struct.pack("<I", len(head)) + head + b"".join(blobs))
+    for f in files:
+        f.unlink()
+    return folder / "runs.pack"
 
 
 def pack(home, name, ldir=""):
@@ -510,7 +535,7 @@ def publish(homes):
     key = _token()
     for home in map(Path, homes):
         name = json.loads((home / "area.json").read_text())["area"]
-        runs = sorted([*(home / "out").rglob("*.bin.gz"), *(home / "out").glob("reeds.json")])
+        runs = sorted([*(home / "out").rglob("*.bin.gz"), *(home / "out").rglob("*.pack"), *(home / "out").glob("reeds.json")])
         for run in runs:
             _put(f"{name}/{run.relative_to(home / 'out').as_posix()}", run.read_bytes(), key)
         print(name, len(runs), "runs up", flush=True)
@@ -536,6 +561,10 @@ def index(homes, drop=()):
         meta = json.loads((home / "area.json").read_text())
         old = areas.get(meta["area"])
         meta["levels"] = sorted(set(old.get("levels", [0.0]) if old else []) | set(meta.get("levels", [0.0])))
+        # (The levels whose runs are one pack, bundle; an older level's single files stay as they were.)
+        packed = set(old.get("packed", []) if old else []) | set(meta.get("packed", []))
+        if packed:
+            meta["packed"] = sorted(packed)
         # (Its depth grid's stamp kept when only other levels were made.)
         if "depth" not in meta and old and "depth" in old:
             meta["depth"] = old["depth"]
