@@ -630,6 +630,30 @@ def laser_pixels(pts, meta):
             "msl": msl, "passes": len(surf), "points": len(pts)}
 
 
+HAZE, HAZE_MIN = 0.2, 200  # the share of the laser's points over deep water that say shallow: more, no laser; points to judge on
+
+
+def laser_haze(pts, meta, chart):
+    """The share of the laser's points over the chart's 6 m+ water that say under 2 m (too few there, a shallow lake: over 3 m+
+    under 1.5 m), None when it can't be told. In murky water the light comes back from the haze under the surface and
+    NASA's software takes that for the seabed, whatever confidence it gives: 72 % at Scheveningen, 81 at Zandmotor, 88
+    at Ijmuiden, 0-16 where the photo agreed with the laser (39 spots, 15.12.2026). The check against held-out passes
+    can't see it: at Scheveningen the dark sea read 1-1.5 m a kilometre out, -0.04 m from the laser."""
+    from rasterio.warp import transform
+
+    if not pts:
+        return None
+    xs, ys = transform("EPSG:4326", meta["crs"], [p[1] for p in pts], [p[0] for p in pts])
+    c = np.floor((np.array(xs) - meta["x0"]) / 10).astype(int)
+    r = np.floor((meta["y0"] - np.array(ys)) / 10).astype(int)
+    ok = (r >= 0) & (r < chart.shape[0]) & (c >= 0) & (c < chart.shape[1])
+    z, d = np.array([p[2] for p in pts])[ok], chart[r[ok], c[ok]]
+    for deep, shallow in ((6, 2.0), (3, 1.5)):
+        if (d >= deep).sum() >= HAZE_MIN:
+            return float((z[d >= deep] < shallow).mean())
+    return None
+
+
 LASER_NEAR, LASER_FAR, LASER_SIGMA = 300.0, 1000.0, 300.0  # m: full, none, the smoothing along and across a track
 
 
@@ -888,7 +912,10 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     doubts, notes = [], []  # (notes: what was done, not a doubt, on the sheet)
     # The laser's points here (laser_points: ~1-2 min), once: they choose the colour below and set the line.
     found = laser_points(LAT, LON)
-    lp = laser_pixels(found or [], meta)
+    haze = laser_haze(found, meta, gd)
+    lp = laser_pixels(found or [], meta) if haze is None or haze <= HAZE else None
+    if haze is not None and haze > HAZE:
+        notes.append(f"the laser not used: {haze:.0%} of its points over deep water say shallow (murky water)")
     # Which colour, the bright times or the calm median: the one the laser fits better (the owner, 23.11.2026: "Yes, fix
     # it"). The bright times, chosen on Baltic spots, broke on Tarifa's clear water (its fit error 124 m, the halves 22 m
     # apart; the calm median's line held there the day before). When the laser can't tell (too few pixels, or neither
@@ -954,11 +981,11 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     # The laser's true depths where it crossed (ICESat-2, laser_points): with LASER_MIN pixels in the satellite's own
     # 0.3-2 m it sets the line instead of our chart grid's 1.5-3 m (the ~100 m tiles that drew Puunsi's flats 2-4 m);
     # always the check: our depth minus the laser's, on the sheet (the owner, 22.11.2026: "Anchor on the laser").
-    laser = {"points": 0, **({"failed": True} if found is None else {})}
+    laser = {"points": 0, **({"failed": True} if found is None else {}), **({"haze": round(haze, 2)} if haze is not None else {})}
     if lp is not None:
         sel = dom[lp["rows"], lp["cols"]] & np.isfinite(L[lp["rows"], lp["cols"]]) & (lp["z"] >= 0.3) & (lp["z"] <= 2.0)
         Lp, zp = L[lp["rows"], lp["cols"]][sel], lp["z"][sel]
-        laser = {"points": lp["points"], "passes": lp["passes"], "msl": round(lp["msl"], 2), "pixels": int(sel.sum()),
+        laser = {"points": lp["points"], "passes": lp["passes"], "msl": round(lp["msl"], 2), "pixels": int(sel.sum()), "haze": laser.get("haze"),
                  "used": False, "old": round(float(np.median((a0 + b * Lp) - zp)), 2) if sel.any() else None}
         fit = laser_fit(Lp, zp, L_crest, crest) if sel.sum() >= LASER_MIN else None
         if fit is not None:
@@ -1233,7 +1260,8 @@ def _picture(path, Z, water, shown, plants, river, res, meta, LAT, LON, colour=N
 def laser_text(lz):
     """The laser's line on the sheet and in the summary: what it had, whether the fit is on it, ours minus it."""
     if not lz or not lz.get("points"):
-        return "laser: the check failed" if (lz or {}).get("failed") else "laser: no ICESat-2 seabed points here"
+        return ("laser: the check failed" if (lz or {}).get("failed") else f"laser: not used, {lz['haze']:.0%} haze" if (lz or {}).get("haze")
+                else "laser: no ICESat-2 seabed points here")
     s = f"laser: {lz['points']} points, {lz['passes']} passes, {lz['pixels']} pixels at 0.3-2 m; line on " + \
         (f"the laser (fit +-{lz['fit_error']} m)" if lz.get("used") else "the chart (too few)")
     if lz.get("before"):

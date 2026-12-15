@@ -322,6 +322,23 @@ def test_seasonal():
     assert not np.isfinite(m[13]).any() and np.isfinite(m[0][5:20, 20:30]).all(), np.isfinite(m[13]).sum()
 
 
+def test_laser_haze():
+    """survey.py laser_haze: points under the surface over deep water are haze; a true seabed isn't; a shallow lake is judged
+    on its 3 m+; too few points can't tell."""
+    import survey as S
+
+    meta = {"crs": "EPSG:32634", "x0": 500000.0, "y0": 6300000.0}
+    from rasterio.warp import transform
+
+    xs = [500005.0 + 10 * (i % 50) for i in range(400)]
+    lo, la = transform(meta["crs"], "EPSG:4326", xs, [6299995.0] * 400)
+    pts = lambda z: [[y, x, z] for y, x in zip(la, lo)]  # noqa: E731
+    sea, lake = np.full((50, 50), 10.0), np.full((50, 50), 4.0)
+    assert S.laser_haze(pts(0.8), meta, sea) == 1.0 and S.laser_haze(pts(9.5), meta, sea) == 0.0
+    assert S.laser_haze(pts(0.8), meta, lake) == 1.0 and S.laser_haze(pts(0.8)[:100], meta, sea) is None
+    assert S.laser_haze([], meta, sea) is None and S.laser_haze(None, meta, sea) is None
+
+
 def test_laser_fit():
     """survey.py laser_fit: the colour-to-depth line from laser pixels, a few wild ones (a boulder, a stray photon) left
     out, the crest on the line."""
@@ -408,6 +425,7 @@ if __name__ == "__main__":
     test_survey_ring()
     test_icesat_span()
     test_laser_fit()
+    test_laser_haze()
     test_muddy_dry()
     test_laser_correction()
     test_laser_like_with_like()
