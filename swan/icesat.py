@@ -4,12 +4,13 @@ photons NASA classed as seabed, worldwide since 2018), to check and anchor surve
 
   python3 swan/icesat.py AREA [--out DIR] [--files]  ->  DIR/AREA-icesat.json: {"area", "via", "passes", "points":
       [[lat, lon, depth m below the sea surface the laser saw, "YYYY-MM-DD", beam, NASA's confidence 0-1,
-       the seabed's height over the geoid (ortho_h), the moment (Unix s; SlideRule's only)], ...]}
+       the seabed's height over the geoid (ortho_h), the moment (Unix s)], ...]}
 
-From SlideRule (NASA's service cuts the area out next to the data: no login, a minute or so); --files, or if SlideRule
-fails, from NSIDC's files themselves (earthaccess over HTTPS, only the area's stretch of each track; the login from
-EARTHDATA_USERNAME / EARTHDATA_PASSWORD, the owner's NASA Earthdata account, baltic-aladin secrets; an hour an area).
-Lazy imports: only this job installs sliderule, earthaccess and h5py.
+From NASA's Harmony (it cuts the area out next to the data: a minute or two); --files, or if Harmony fails, from NSIDC's
+files themselves (earthaccess over HTTPS, only the area's stretch of each track; 10-60 minutes an area). Both with the
+owner's NASA Earthdata account (EARTHDATA_USERNAME / EARTHDATA_PASSWORD, baltic-aladin secrets). SlideRule before: since
+v5.9 (25.11.2026) it answers no one without a GitHub login, its token with write access (15.12.2026).
+Lazy imports: only these jobs install harmony-py, earthaccess and h5py.
 """
 import json
 import math
@@ -19,7 +20,9 @@ from pathlib import Path
 
 BEAMS = ("gt1l", "gt1r", "gt2l", "gt2r", "gt3l", "gt3r")
 BATHY = 40  # class_ph: seabed (41 the sea surface)
-ATL24 = "C4312123631-NSIDC_CPRD"  # version 3 in NASA's catalogue
+# ATL24 in NASA's catalogue, versions 3 and 2: a pass from the newest that has it (10 of Kailua's 21 passes with points not
+# in 3 yet, 15.12.2026; those in both the same point for point).
+ATL24 = "C4312123631-NSIDC_CPRD", "C4085168939-NSIDC_CPRD"
 EPOCH = 1514764800  # delta_time's zero, 2018-01-01, in Unix s
 
 
@@ -77,19 +80,7 @@ def _pass(job):
         # (Small blocks, kept: the default 5 MB read-ahead fetched megabytes for each single value the search reads.)
         fs = earthaccess.get_fsspec_https_session()
         with fs.open(url, block_size=256 * 1024, cache_type="blockcache") as f, h5py.File(f, "r") as h:
-            for b in BEAMS:
-                if b not in h or "lat_ph" not in h[b]:
-                    continue
-                i0, i1 = _span(h[b]["lat_ph"], S, N)
-                if i1 <= i0:
-                    continue
-                g = h[b]
-                la, lo, cls = g["lat_ph"][i0:i1], g["lon_ph"][i0:i1], g["class_ph"][i0:i1]
-                oh, conf = g["ortho_h"][i0:i1], g["confidence"][i0:i1]
-                d = g["surface_h"][i0:i1] - oh
-                keep = (cls == BATHY) & (lo >= W) & (lo <= E) & (d == d)
-                pts += [[round(float(y), 6), round(float(x), 6), round(float(z), 2), day, b, round(float(c), 2), round(float(o), 2)]
-                        for y, x, z, c, o in zip(la[keep], lo[keep], d[keep], conf[keep], oh[keep])]
+            pts = _read(h, (W, S, E, N), day)
     except Exception as error:  # (a file that won't open: told, the rest go on)
         note = f", skipped: {error}"
     print(f"{title}: {len(pts)} points in {time.time() - t0:.0f} s{note}", flush=True)
@@ -116,7 +107,7 @@ def _read(h, box, day):
 
 def by_harmony(box):
     """The box's seabed photons from NASA's Harmony (it cuts each pass's file to the box on NASA's side; the owner's
-    Earthdata login, as the files'). SlideRule wants a GitHub token with write access since its v5.9 (15.12.2026)."""
+    Earthdata login, as the files')."""
     import os
     import re
     import tempfile
@@ -125,67 +116,36 @@ def by_harmony(box):
     from harmony import BBox, Client, Collection, Request
 
     client = Client(auth=(os.environ["EARTHDATA_USERNAME"], os.environ["EARTHDATA_PASSWORD"]))
-    job = client.submit(Request(collection=Collection(id=ATL24), spatial=BBox(*box), skip_preview=True))
-    client.wait_for_processing(job)
-    pts = []
-    with tempfile.TemporaryDirectory() as tmp:
-        files = sorted(f.result() for f in client.download_all(job, directory=tmp))
-        for f in files:
-            d = re.search(r"ATL24_(\d{4})(\d\d)(\d\d)", f)
-            with h5py.File(f, "r") as h:
-                pts += _read(h, box, "-".join(d.groups()))
-    print(f"harmony: {len(files)} passes, {len(pts)} seabed points", flush=True)
+    pts, seen = [], set()
+    for version in ATL24:
+        try:
+            job = client.submit(Request(collection=Collection(id=version), spatial=BBox(*box), skip_preview=True))
+        except Exception as error:
+            if "no matching granules" in str(error).lower():  # (no pass over the box in this version)
+                continue
+            raise
+        client.wait_for_processing(job)
+        with tempfile.TemporaryDirectory() as tmp:
+            got = {re.search(r"ATL24_(\d{14}_\d{8})", f)[1]: f for f in (f.result() for f in client.download_all(job, directory=tmp))}
+            for key in sorted(got.keys() - seen):
+                with h5py.File(got[key], "r") as h:
+                    pts += _read(h, box, f"{key[:4]}-{key[4:6]}-{key[6:8]}")
+        seen |= got.keys()
+    print(f"harmony: {len(seen)} passes, {len(pts)} seabed points", flush=True)
     return pts
 
 
-def by_sliderule(box):
-    """The box's seabed photons from SlideRule (NASA's ICESat-2 service, slideruleearth.io: it cuts ATL24 out next to
-    the data, public, no login; its example atl24_access.ipynb: sliderule.run("atl24x", parms, aoi=aoi)). Its columns
-    printed; depth = surface_h - ortho_h as NASA's files (else -ortho_h, the geoid's sea level). The earthaccess way read
-    every pass over the network: an hour for Rohuneeme's area (the owner, 22.11.2026: "use SlideRule then")."""
-    import numpy as np
-    from sliderule import sliderule
-
-    W, S, E, N = box
-    sliderule.init()
-    aoi = [{"lat": S, "lon": W}, {"lat": S, "lon": E}, {"lat": N, "lon": E}, {"lat": N, "lon": W}, {"lat": S, "lon": W}]
-    gdf = sliderule.run("atl24x", {"atl24": {"class_ph": ["bathymetry"]}}, aoi=aoi)
-    print("columns:", list(gdf.columns), "index:", gdf.index.name, flush=True)
-    if not len(gdf):
-        return []
-    cols = set(gdf.columns)
-    lat = gdf["lat_ph"] if "lat_ph" in cols else gdf.geometry.y
-    lon = gdf["lon_ph"] if "lon_ph" in cols else gdf.geometry.x
-    depth = gdf["surface_h"] - gdf["ortho_h"] if "surface_h" in cols else -gdf["ortho_h"]
-    when = np.asarray(gdf["time_ns"] if "time_ns" in cols else gdf.index, dtype="datetime64[s]")
-    days, secs = [str(t)[:10] for t in when], when.astype("int64")
-    beam = gdf["spot"].astype(str) if "spot" in cols else gdf["gt"].astype(str) if "gt" in cols else ["?"] * len(gdf)
-    conf = gdf["confidence"] if "confidence" in cols else [None] * len(gdf)
-    # (Points without a surface height have no depth: left out. The seabed's own height, then the moment (Unix s):
-    # survey.py puts the seabed on the mean sea level of all the passes, each pass's surface less its tide then.)
-    return [[round(float(y), 6), round(float(x), 6), round(float(d), 2), day, str(b), None if c is None else round(float(c), 2),
-             round(float(o), 2), int(s)]
-            for y, x, d, day, b, c, o, s in zip(lat, lon, depth, days, beam, conf, gdf["ortho_h"], secs) if d == d]
-
-
-def points(name, out, via="sliderule"):
-    W, S, E, N = area_bbox(name)
-    if via == "harmony":
-        t0 = time.time()
-        pts = by_harmony((W, S, E, N))
-        print(name, f"in {time.time() - t0:.0f} s", flush=True)
-        _write(name, out, (W, S, E, N), pts, "harmony", len({(p[3], p[4]) for p in pts}))
-        return
-    if via == "sliderule":
-        t0 = time.time()
+def points(name, out, files=False):
+    box, t0 = area_bbox(name), time.time()
+    if not files:
         try:
-            pts = by_sliderule((W, S, E, N))
-            print(name, f"{len(pts)} seabed points from SlideRule in {time.time() - t0:.0f} s", flush=True)
-            _write(name, out, (W, S, E, N), pts, "sliderule", len({(p[3], p[4]) for p in pts}))
+            pts = by_harmony(box)
+            print(name, f"in {time.time() - t0:.0f} s", flush=True)
+            _write(name, out, box, pts, "harmony", len({(p[3], p[4]) for p in pts}))
             return
-        except Exception as error:  # (SlideRule down or changed: the slow way still works)
-            print(name, f"SlideRule failed ({error}), reading the files instead", flush=True)
-    _by_files(name, out, (W, S, E, N))
+        except Exception as error:  # (Harmony down or changed: the slow way still works)
+            print(name, f"Harmony failed ({error}), reading the files instead", flush=True)
+    _by_files(name, out, box)
 
 
 def _write(name, out, box, pts, via, passes):
@@ -232,4 +192,4 @@ def _by_files(name, out, box):
 if __name__ == "__main__":
     args = sys.argv[1:]
     points(args[0], args[args.index("--out") + 1] if "--out" in args else "icesat",
-           "files" if "--files" in args else "sliderule" if "--sliderule" in args else "harmony")
+           "--files" in args)

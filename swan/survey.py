@@ -582,15 +582,15 @@ LASER_MIN = 40  # pixels with the laser's seabed in the satellite's 0.3-2 m to f
 
 
 def laser_points(LAT, LON):
-    """ICESat-2's seabed points over the window (icesat.py by_sliderule: NASA's ATL24 through SlideRule, no login), []
-    when SlideRule fails: the survey goes on as before (the owner, 22.11.2026: "Anchor on the laser")."""
+    """ICESat-2's seabed points over the window (icesat.py by_harmony: NASA's ATL24, the owner's Earthdata login), None
+    when it fails: the survey goes on, with a doubt (the owner, 22.11.2026: "Anchor on the laser")."""
     import icesat
 
     try:
-        return icesat.by_sliderule((float(LON.min()), float(LAT.min()), float(LON.max()), float(LAT.max())))
+        return icesat.by_harmony((float(LON.min()), float(LAT.min()), float(LON.max()), float(LAT.max())))
     except Exception as error:
         print("laser:", error, flush=True)
-        return []
+        return None
 
 
 def laser_pixels(pts, meta):
@@ -886,8 +886,9 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     muddy = bool(mud_red >= MUD_RED)
     dry_nd = MUD_DRY if muddy else 0.0
     doubts, notes = [], []  # (notes: what was done, not a doubt, on the sheet)
-    # The laser's points here (laser_points: SlideRule, ~1 min), once: they choose the colour below and set the line.
-    lp = laser_pixels(laser_points(LAT, LON), meta)
+    # The laser's points here (laser_points: ~1-2 min), once: they choose the colour below and set the line.
+    found = laser_points(LAT, LON)
+    lp = laser_pixels(found or [], meta)
     # Which colour, the bright times or the calm median: the one the laser fits better (the owner, 23.11.2026: "Yes, fix
     # it"). The bright times, chosen on Baltic spots, broke on Tarifa's clear water (its fit error 124 m, the halves 22 m
     # apart; the calm median's line held there the day before). When the laser can't tell (too few pixels, or neither
@@ -953,7 +954,7 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     # The laser's true depths where it crossed (ICESat-2, laser_points): with LASER_MIN pixels in the satellite's own
     # 0.3-2 m it sets the line instead of our chart grid's 1.5-3 m (the ~100 m tiles that drew Puunsi's flats 2-4 m);
     # always the check: our depth minus the laser's, on the sheet (the owner, 22.11.2026: "Anchor on the laser").
-    laser = {"points": 0}
+    laser = {"points": 0, **({"failed": True} if found is None else {})}
     if lp is not None:
         sel = dom[lp["rows"], lp["cols"]] & np.isfinite(L[lp["rows"], lp["cols"]]) & (lp["z"] >= 0.3) & (lp["z"] <= 2.0)
         Lp, zp = L[lp["rows"], lp["cols"]][sel], lp["z"][sel]
@@ -1135,6 +1136,10 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     months = seasonal(G, NI, days, sea, flat, lv=lv, tide_reach=reach, dry_nd=dry_nd)
     if months is not None:
         notes.append(f"{np.isfinite(months[0]).sum() / 100:.1f} ha of seasonal water (wet by the month, not the tide)")
+    # (Nothing measured holds the colour's scale: clear water read metres too shallow at Kailua, La Ventana and Prasonisi with no
+    # doubt, 15.12.2026. The Baltic's assumed crest is its measured spots' median.)
+    if dom.any() and not how.startswith("measured") and "Copernicus (the map" not in how and "check" not in laser:
+        doubts.append("the depths' scale from an assumed crest" + (": the laser check failed" if laser.get("failed") else ", no laser to check it"))
     dried = dry_lakes(base_lakes(meta), G, NI, RB[:, 0], days)
     if dried:
         notes.append(f"base-map lakes that are dry ground, left out: {', '.join(map(str, dried))}")
@@ -1228,7 +1233,7 @@ def _picture(path, Z, water, shown, plants, river, res, meta, LAT, LON, colour=N
 def laser_text(lz):
     """The laser's line on the sheet and in the summary: what it had, whether the fit is on it, ours minus it."""
     if not lz or not lz.get("points"):
-        return "laser: no ICESat-2 seabed points here"
+        return "laser: the check failed" if (lz or {}).get("failed") else "laser: no ICESat-2 seabed points here"
     s = f"laser: {lz['points']} points, {lz['passes']} passes, {lz['pixels']} pixels at 0.3-2 m; line on " + \
         (f"the laser (fit +-{lz['fit_error']} m)" if lz.get("used") else "the chart (too few)")
     if lz.get("before"):
