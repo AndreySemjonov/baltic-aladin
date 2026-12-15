@@ -357,6 +357,20 @@ def test_fine_levels():
     assert [T.level_dir(x) for x in (-0.1, 0.1, 0.0)] == ["lm0.1/", "lp0.1/", ""]
 
 
+def test_river_seen():
+    """survey.py river_seen: a creek wet in a third of the scenes is water on a tidal coast, not on a tideless one; a lake
+    the satellite never saw wet (Tatajuba's lagoon, sand since 2023) isn't; nothing to open is 0."""
+    import survey as S
+
+    more = np.zeros((40, 40), bool)
+    more[:20, :30] = True
+    creek, sand = np.where(more, 0.33, 0.0), np.full((40, 40), 0.01)
+    assert S.river_seen(more, creek, True) == (6.0, 1.0)
+    assert S.river_seen(more, creek, False) == (6.0, 0.0)
+    assert S.river_seen(more, sand, True) == (6.0, 0.0)
+    assert S.river_seen(np.zeros_like(more), creek, True) == (0.0, 0.0)
+
+
 if __name__ == "__main__":
     test_shallows()
     test_shelf()
@@ -378,4 +392,5 @@ if __name__ == "__main__":
     test_seasonal()
     test_flat_gaps()
     test_fine_levels()
+    test_river_seen()
     print("ok")

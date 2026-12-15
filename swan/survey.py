@@ -21,7 +21,7 @@ bright: reeds, mats) left out. A dark bottom (submerged weed, stones) reads as d
 1-2 m of brown water) still comes back, the depth from red against green; a reading 1.2 m deeper than the ~110 m round
 it evened to that; a wide deep band at the beach where red can't judge taken as stones and weed by default: left out,
 filled from round it (bars.json "weed": false keeps a known trough). A river joined to the sea near the spot is
-reported, not opened. Every survey writes a review sheet (AREA.png: true colour beside the depth, the numbers, the
+opened up to 3 km in where the scenes see the water (river_seen, 15.12.2026), else reported. Every survey writes a review sheet (AREA.png: true colour beside the depth, the numbers, the
 doubts): the standard for every spot (the owner, 21.11.2026, "B"): the survey measures, a Claude review reads the sheets
 (live / fixed / ask the owner), the owner only for what it can't settle.
 
@@ -68,6 +68,8 @@ LEVELS = (-0.25, 0.1, 0.3, 0.6, 1.0)  # (the picture's and the report's bands)
 GAUGES = "https://erddap.emodnet-physics.eu/erddap/tabledap/ERD_EP_SLEV_NRT_60m.csv?"
 CREST = 0.30  # (the waterline's median over the Baltic batch's 31 measured spots, 21.11.2026: 0.17-0.42 m below mean)
 MIN_CALM, TWO_K, HALVES, PLANTS = 8, (0.15, 1.5), 0.25, 0.2
+MIN_CLEAR, PART_CLOUD = 40, 0.4  # (fewer clear scenes than this: those up to 40 % cloud too, the clouds' pixels left out)
+RIVER, RIVER_HA, RIVER_WET = 3000, 5.0, 0.7  # (river_seen: m up the water, ha opened at least, its share seen wet)
 BRIGHT = 75  # (each pixel's colour: this percentile of its still scenes, survey's bright())
 BANDS = ("green", "nir", "red", "blue")  # (green and near-infrared the depth's; red and blue the review's true colour)
 RED = 0.6  # red against green (log) this far from the 1.5-3 m water's towards the sand's: under ~1 m whatever green says
@@ -109,10 +111,13 @@ def search(lat, lon):
 
 def fetch(name, lat, lon, data):
     """The window's green, near-infrared, red and blue (10 m) from every scene under 3 % cloud there, into data/name
-    (kept: a rerun fetches only new scenes, and scenes kept with two bands again)."""
+    (kept: a rerun fetches only new scenes, and scenes kept with two bands again). Under MIN_CLEAR of them (the trade
+    winds' small clouds: Tatajuba 19 of 179, one of them in the rains, 15.12.2026) those up to PART_CLOUD too, 0 (no
+    data) under the clouds and their shadows."""
     import rasterio
     from rasterio.warp import transform
     from rasterio.windows import Window
+    from scipy.ndimage import binary_dilation
 
     out = Path(data) / name
     out.mkdir(parents=True, exist_ok=True)
@@ -133,26 +138,34 @@ def fetch(name, lat, lon, data):
                                                "y0": T.f - win.row_off * 10, "lat": lat, "lon": lon, "items": len(items)}))
     swin = Window(win.col_off // 2, win.row_off // 2, N // 2, N // 2)
 
-    def one(it):
+    def one(it, most=0.03):
         f = out / f"{it['date']}.npz"
         if f.exists() and np.load(f)["b"].shape == (len(BANDS), N, N):  # (a kept scene of another window fetched again)
             return "have"
         try:
             with rasterio.Env(**ENV):
                 with rasterio.open(it["scl"]) as d:
-                    if np.isin(d.read(1, window=swin), [0, 3, 8, 9, 10, 11]).mean() > 0.03:
+                    bad = np.isin(d.read(1, window=swin), [0, 3, 8, 9, 10, 11])
+                    if bad.mean() > most:
                         return "cloudy"
                 bands = []
                 for k in BANDS:
                     with rasterio.open(it[k]) as d:
                         bands.append(d.read(1, window=win))
-            np.savez_compressed(f, b=np.stack(bands).astype(np.uint16))
+            b = np.stack(bands).astype(np.uint16)
+            if most > 0.03:
+                b[:, np.kron(binary_dilation(bad, iterations=2), np.ones((2, 2), bool))] = 0
+            np.savez_compressed(f, b=b)
             return "ok"
         except Exception:
             return "failed"
 
     with ThreadPoolExecutor(8) as ex:
-        print(name, dict(collections.Counter(ex.map(one, items))), flush=True)
+        got = list(ex.map(one, items))
+        print(name, dict(collections.Counter(got)), flush=True)
+        if sum(g in ("ok", "have") for g in got) < MIN_CLEAR:
+            part = [i for i, g in zip(items, got) if g == "cloudy"]
+            print(name, "partly cloudy:", dict(collections.Counter(ex.map(lambda i: one(i, PART_CLOUD), part))), flush=True)
     return out
 
 
@@ -675,6 +688,14 @@ def laser_fit(Lp, zp, L_crest, crest):
     return float(a), float(b), float(np.median(np.abs(zp - (a + b * Lp))))
 
 
+def river_seen(more, wfrac, tidal):
+    """The water the grid would open up a river or lagoon (more: 10 m pixels) against the satellite (the owner, 15.12.2026,
+    Tatajuba: "How we can make it automatic?", then "Yes, A + B"): its hectares, and the share of them wet in half the
+    scenes, on a tidal coast in a twentieth (a creek dries at low tide). The base map is no witness: Tatajuba's "tidal
+    lagoon" of 2021 was beach sand in all 96 scenes since 2023."""
+    return float(more.sum() / 100), float((wfrac[more] >= (0.05 if tidal else 0.5)).mean()) if more.any() else 0.0
+
+
 def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     from rasterio.warp import transform
     from scipy.ndimage import binary_fill_holes, distance_transform_edt, gaussian_filter, label, uniform_filter
@@ -695,7 +716,8 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
             RB.append(v[2:4] if len(v) >= 4 else np.full((2, N, N), np.nan, np.float32))
     G, NI, RB = np.array(G), np.array(NI), np.array(RB)
     with np.errstate(invalid="ignore", divide="ignore"):
-        wfrac = np.nanmean((G - NI) / (G + NI) > 0, 0)
+        # (No data left out, not counted dry: the partly cloudy scenes' clouds.)
+        wfrac = np.nan_to_num(np.nanmean(np.where(np.isfinite(G), (G - NI) / (G + NI) > 0, np.nan), 0))
     lab, _ = label(wfrac > 0.5)
     sea = lab == np.bincount(lab.ravel()[lab.ravel() > 0]).argmax()
     dsea = distance_transform_edt(sea) * 10
@@ -705,6 +727,11 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     nb = np.array([np.nanmean(x[band] > 0.04) for x in NI])
     calm = (nb < 0.01) & (np.array([np.nanmedian(x[off]) for x in NI]) < 0.015) & \
         (np.array([np.nanpercentile(x[off], 95) for x in NI]) < 0.02)
+    # (Never calm, a trade-wind coast (Tatajuba, 15.12.2026: foam on 25-100 % of the near-shore water): the 12 stillest
+    # scenes only so the fit below runs; its colour depths are all dropped after it, the flats, months and river kept.)
+    n_calm, blind = int(calm.sum()), not calm.any()
+    if blind:
+        calm[np.argsort([np.nanmedian(x[off]) for x in NI])[:12]] = True
     gdeep = np.array([np.nanpercentile(x[off], 10) for x in G])
     # (Scenes without whitecaps out at sea only: breaking waves' white water reads as dry sand in the near infrared. Judged
     # far out, not near the shore: there a dry bank is bright in the near infrared too, and the low-water scenes, where
@@ -970,7 +997,16 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     if share > PLANTS:
         doubts.append(f"plants on {share:.0%} of the water near the spot")
     river_ha = float((river & (spot <= 1500)).sum() / 100)
-    if river_ha >= 10:  # (1-10 ha: ditches, harbour basins; the river mouths here 16-43 ha)
+    # (Our grid with the water RIVER m up from the sea, area.py's "river", less what it has already; judged on the 1.5 km
+    # round the spot, the water ridden from it: Liepaja's harbour and canal, 69 ha as wet as any river, start 1.6 km off.)
+    more = (A.build(box, W, H, None, {"river": RIVER}) > A.SEA_MIN) & (grid <= A.SEA_MIN)
+    inside = (MY >= box[1]) & (MY < box[1] + box[3])
+    seen_ha, seen_wet = river_seen(more[gr, gcol] & inside & (spot <= 1500), wfrac, tide.reach(lat, lon) >= TIDAL)
+    opens = seen_ha >= RIVER_HA and seen_wet >= RIVER_WET
+    if seen_ha >= 1:
+        notes.append(f"water joined to the sea: {seen_ha:.0f} ha more within 1.5 km of the spot, {seen_wet:.0%} of it seen wet: "
+                     f"{'opened' if opens else 'not opened'}")
+    if river_ha >= 10 and not opens:  # (1-10 ha: ditches, harbour basins; the river mouths here 16-43 ha)
         doubts.append(f"a river or channel near the spot ({river_ha:.0f} ha of narrow water): open it (bars.json river)?")
     # The flats' heights by the waterline method (flat_heights) on every coast whose scenes' levels are on the map's zero
     # (the tide, or Copernicus in the Baltic; not a gauge's own zero): every pixel joined to the sea that is wet in 5-95 %
@@ -1009,7 +1045,11 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     # doubt: its 1,396 ha of flats were held with the colour before.
     # In muddy water (MUD_RED) the colour's depths are out whatever the calm scenes: the colour is the mud's; the chart's
     # there, and the map says "muddy water: depth not seen" (bars.json and the index "muddy").
-    if muddy or (calm.sum() < MIN_CALM and flat.sum() >= 2000):
+    if blind:
+        dom = np.zeros_like(dom)
+        doubts[:] = [d for d in doubts if d.startswith(("a river", "levels from", "plants on"))]
+        notes.append("never calm (wind and foam in every scene): the colour's depths out, the flats, months and river only")
+    elif muddy or (calm.sum() < MIN_CALM and flat.sum() >= 2000):
         dom = np.zeros_like(dom)
         doubts[:] = [d for d in doubts if not d.startswith("only ") and not d.startswith("a weak fit")
                      and not d.startswith("light's fall-off") and "from the laser" not in d]
@@ -1025,12 +1065,12 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     (out / f"{name}-months.json").unlink(missing_ok=True)
     pixels = _bed_out(name, a, Z, dom | flat, meta, out, months, river)
     rgb = np.nanmedian(RB[calm], 0) if np.isfinite(RB[calm]).any() else None
-    res = {"area": name, "made": time.strftime("%Y-%m-%d"), "scenes": len(G), "calm": int(calm.sum()),
+    res = {"area": name, "made": time.strftime("%Y-%m-%d"), "scenes": len(G), "calm": n_calm,
            "fit": {"a": round(a0, 3), "b": round(b, 3), "2K": round(two_k, 2), "crest": [round(L_crest, 3), round(crest, 2), how],
                    "water": [round(L_w, 3), round(D_w, 2), int(ok.sum())], "halves": round(split, 2),
                    "colour": "bright" if tint is not None else "calm"},
            "ha": {f"{k:g}": round(v, 1) for k, v in stat.items()}, "dark_ha": round(dark_ha, 1), "red_ha": round(red_ha, 1), "weed_ha": round(weed_ha, 1), "flats_ha": round(flats_ha, 1), "laser": laser, "notes": notes, "doubts": doubts,
-           "muddy": muddy, "mud_red": round(mud_red, 4) if mud_red == mud_red else None,
+           "river": RIVER if opens else None, "muddy": muddy, "mud_red": round(mud_red, 4) if mud_red == mud_red else None,
            "bed": pixels, "sheet": f"{name}.png"}
     (out / f"{name}.json").write_text(json.dumps(res, indent=1))
     _picture(out / f"{name}.png", Z, water, dom | river, plants, river, res, meta, LAT, LON,
@@ -1165,8 +1205,8 @@ def A_middle(box):
 
 def apply(name, out, force=False, keep_bars=False, months_only=False):
     """The survey's bed into beds/ and bars.json "bed": it replaces the rule's bars (crest depths by rule) and the
-    survey's own earlier contour shapes there; the owner's own shapes (lagoons...) kept; the river not opened (the
-    owner's call)."""
+    survey's own earlier contour shapes there; the owner's own shapes (lagoons...) kept; the river opened where the
+    scenes saw it (river_seen)."""
     import shutil
 
     res = json.loads((Path(out) / f"{name}.json").read_text())
@@ -1212,6 +1252,8 @@ def apply(name, out, force=False, keep_bars=False, months_only=False):
         e.pop("shallows", None)
     e["bed"] = name
     e["survey"] = {k: res[k] for k in ("made", "scenes", "calm", "fit", "doubts")}
+    if res.get("river"):
+        e.setdefault("river", res["river"])  # (a length set by hand stays)
     if res.get("muddy"):
         e["muddy"] = True
     else:
