@@ -26,24 +26,25 @@
   "scenes": 45,
   "bed": "pavilosta",
   "survey": {
-   "made": "2026-11-22",
+   "made": "2026-12-15",
    "scenes": 98,
    "calm": 41,
    "fit": {
-    "a": -4.149,
-    "b": -1.543,
-    "2K": 0.65,
+    "a": -5.949,
+    "b": -2.375,
+    "2K": 0.42,
     "crest": [
-     -2.882,
+     -2.631,
      0.3,
-     "given (19 pixels measured at Copernicus (the map's level))"
+     "given (4 pixels measured at Copernicus (the map's level))"
     ],
     "water": [
-     -4.2,
-     2.33,
-     3617
+     -3.478,
+     2.31,
+     3486
     ],
-    "halves": 0.13
+    "halves": 0.22,
+    "colour": "bright"
    },
    "doubts": []
   },
@@ -57,26 +58,29 @@
   "scenes": 45,
   "bed": "uzava",
   "survey": {
-   "made": "2026-11-23",
-   "scenes": 106,
+   "made": "2026-12-15",
+   "scenes": 107,
    "calm": 46,
    "fit": {
-    "a": -2.815,
-    "b": -1.079,
-    "2K": 0.93,
+    "a": -7.801,
+    "b": -2.923,
+    "2K": 0.34,
     "crest": [
-     -2.766,
+     -2.771,
      0.3,
-     "given (0 pixels measured at Copernicus (the map's level); gauge Ventspils (19 km) +0.24 m from it)"
+     "given (0 pixels measured at Copernicus (the map's level))"
     ],
     "water": [
-     -3.584,
+     -3.581,
      2.67,
-     706
+     712
     ],
-    "halves": 0.07
+    "halves": 0.14,
+    "colour": "bright"
    },
-   "doubts": []
+   "doubts": [
+    "a weak fit (2K 0.34/m, the crest given): bars further out may be missing"
+   ]
   }
  },
  "saulkrasti": {
@@ -336,24 +340,25 @@
   "scenes": 36,
   "bed": "rider-9an5qgu4",
   "survey": {
-   "made": "2026-11-23",
-   "scenes": 71,
+   "made": "2026-12-15",
+   "scenes": 72,
    "calm": 23,
    "fit": {
-    "a": -1.797,
-    "b": -0.678,
-    "2K": 1.48,
+    "a": -2.013,
+    "b": -0.846,
+    "2K": 1.18,
     "crest": [
-     -2.751,
-     0.24,
-     "measured at Copernicus (the map's level); gauge Soru (18 km) +0.02 m from it: 4096 pixels"
+     -2.594,
+     0.18,
+     "measured at Copernicus (the map's level): 2653 pixels"
     ],
     "water": [
-     -4.901,
+     -4.895,
      2.13,
-     47037
+     46835
     ],
-    "halves": 0.14
+    "halves": 0.14,
+    "colour": "bright"
    },
    "doubts": [
     "a river or channel near the spot (27 ha of narrow water): open it (bars.json river)?"
@@ -468,26 +473,29 @@
   "red": false,
   "bed": "rider-ow2d8p8k",
   "survey": {
-   "made": "2026-11-23",
+   "made": "2026-12-15",
    "scenes": 150,
    "calm": 86,
    "fit": {
-    "a": -3.627,
-    "b": -1.523,
-    "2K": 0.66,
+    "a": -7.458,
+    "b": -2.716,
+    "2K": 0.37,
     "crest": [
-     -2.5,
-     0.4,
-     "measured at Copernicus (the map's level); gauge Rohukula (34 km) -0.01 m from it: 30 pixels"
+     -2.857,
+     0.3,
+     "given (0 pixels measured at Copernicus (the map's level))"
     ],
     "water": [
      -3.719,
      2.64,
      2417
     ],
-    "halves": 0.08
+    "halves": 0.08,
+    "colour": "bright"
    },
-   "doubts": []
+   "doubts": [
+    "a weak fit (2K 0.37/m, the crest given): bars further out may be missing"
+   ]
   }
  },
  "rider-psgtkpjx": {
@@ -765,24 +773,25 @@
  "mersrags": {
   "bed": "mersrags",
   "survey": {
-   "made": "2026-11-23",
+   "made": "2026-12-15",
    "scenes": 92,
    "calm": 28,
    "fit": {
-    "a": -1.519,
-    "b": -0.704,
-    "2K": 1.42,
+    "a": -3.103,
+    "b": -1.202,
+    "2K": 0.83,
     "crest": [
-     -2.72,
-     0.33,
-     "measured at Copernicus (the map's level); gauge Mersrags (2 km) +0.30 m from it: 490 pixels"
+     -2.765,
+     0.22,
+     "measured at Copernicus (the map's level): 233 pixels"
     ],
     "water": [
      -4.843,
      2.72,
      443
     ],
-    "halves": 0.06
+    "halves": 0.06,
+    "colour": "bright"
    },
    "doubts": []
   }
@@ -790,24 +799,25 @@
  "kapteinu-osta": {
   "bed": "kapteinu-osta",
   "survey": {
-   "made": "2026-11-23",
-   "scenes": 83,
+   "made": "2026-12-15",
+   "scenes": 84,
    "calm": 33,
    "fit": {
-    "a": -1.139,
-    "b": -0.491,
-    "2K": 2.04,
+    "a": -3.066,
+    "b": -1.154,
+    "2K": 0.87,
     "crest": [
-     -2.935,
-     0.33,
-     "measured at Copernicus (the map's level); gauge Salacgriva (5 km) +0.29 m from it: 1109 pixels"
+     -2.811,
+     0.18,
+     "measured at Copernicus (the map's level): 456 pixels"
     ],
     "water": [
-     -4.978,
+     -4.98,
      2.68,
-     25881
+     25878
     ],
-    "halves": 0.07
+    "halves": 0.07,
+    "colour": "bright"
    },
    "doubts": []
   }
@@ -815,24 +825,25 @@
  "salacgriva": {
   "bed": "salacgriva",
   "survey": {
-   "made": "2026-11-23",
-   "scenes": 78,
+   "made": "2026-12-15",
+   "scenes": 79,
    "calm": 30,
    "fit": {
-    "a": -0.946,
-    "b": -0.438,
-    "2K": 2.28,
+    "a": -2.574,
+    "b": -1.037,
+    "2K": 0.96,
     "crest": [
-     -2.866,
-     0.33,
-     "measured at Copernicus (the map's level); gauge Salacgriva (1 km) +0.29 m from it: 575 pixels"
+     -2.64,
+     0.16,
+     "measured at Copernicus (the map's level): 192 pixels"
     ],
     "water": [
-     -5.152,
+     -5.146,
      2.76,
-     12616
+     12681
     ],
-    "halves": 0.09
+    "halves": 0.09,
+    "colour": "bright"
    },
    "doubts": [
     "a river or channel near the spot (20 ha of narrow water): open it (bars.json river)?"
@@ -842,24 +853,25 @@
  "rider-3ydbas9d": {
   "bed": "rider-3ydbas9d",
   "survey": {
-   "made": "2026-11-23",
-   "scenes": 122,
+   "made": "2026-12-15",
+   "scenes": 123,
    "calm": 73,
    "fit": {
-    "a": -3.615,
-    "b": -1.19,
-    "2K": 0.84,
+    "a": -3.65,
+    "b": -1.135,
+    "2K": 0.88,
     "crest": [
-     -3.371,
-     0.43,
-     "measured at Copernicus (the map's level); gauge Eisma (36 km) +0.04 m from it: 766 pixels"
+     -3.378,
+     0.18,
+     "measured at Copernicus (the map's level): 238 pixels"
     ],
     "water": [
-     -5.436,
-     2.52,
-     2147
+     -5.431,
+     2.51,
+     2161
     ],
-    "halves": 0.15
+    "halves": 0.13,
+    "colour": "bright"
    },
    "doubts": []
   }
@@ -917,24 +929,25 @@
  "rider-cjmnhz3e": {
   "bed": "rider-cjmnhz3e",
   "survey": {
-   "made": "2026-11-23",
-   "scenes": 80,
-   "calm": 15,
+   "made": "2026-12-15",
+   "scenes": 81,
+   "calm": 14,
    "fit": {
-    "a": -1.35,
-    "b": -0.647,
-    "2K": 1.55,
+    "a": -2.348,
+    "b": -1.123,
+    "2K": 0.89,
     "crest": [
-     -2.285,
-     0.2,
-     "measured at Copernicus (the map's level); gauge Soru (28 km) +0.01 m from it: 2352 pixels"
+     -2.201,
+     0.12,
+     "measured at Copernicus (the map's level): 1430 pixels"
     ],
     "water": [
      -4.199,
      2.37,
-     28622
+     28619
     ],
-    "halves": 0.08
+    "halves": 0.1,
+    "colour": "bright"
    },
    "doubts": []
   }
@@ -1020,29 +1033,29 @@
  "rider-xy9hdwwm": {
   "bed": "rider-xy9hdwwm",
   "survey": {
-   "made": "2026-11-23",
-   "scenes": 80,
-   "calm": 16,
+   "made": "2026-12-15",
+   "scenes": 81,
+   "calm": 15,
    "fit": {
-    "a": -1.217,
-    "b": -0.507,
-    "2K": 1.97,
+    "a": -2.204,
+    "b": -0.942,
+    "2K": 1.06,
     "crest": [
-     -2.585,
-     0.2,
-     "measured at Copernicus (the map's level); gauge Parnu (2 km) +0.05 m from it: 1972 pixels"
+     -2.529,
+     0.18,
+     "measured at Copernicus (the map's level): 1685 pixels"
     ],
     "water": [
-     -5.141,
+     -5.135,
      2.63,
-     3016
+     2996
     ],
-    "halves": 0.12
+    "halves": 0.18,
+    "colour": "bright"
    },
-   "doubts": [
-    "a river or channel near the spot (35 ha of narrow water): open it (bars.json river)?"
-   ]
-  }
+   "doubts": []
+  },
+  "river": 3000
  },
  "rider-bvmrakbq": {
   "at": [
@@ -1070,27 +1083,29 @@
   "owner": "Parnu beach: \"far away shallow\" (the owner, 21.11.2026); our grid had 1.9 m within 100 m, 3.7 m at 200-400 m; the survey can't see the bottom (brown water, 6 calm scenes): the shelf instead, the numbers a first guess",
   "bed": "rider-bvmrakbq",
   "survey": {
-   "made": "2026-11-23",
-   "scenes": 75,
+   "made": "2026-12-15",
+   "scenes": 76,
    "calm": 11,
    "fit": {
-    "a": -1.403,
-    "b": -0.621,
-    "2K": 1.61,
+    "a": -2.295,
+    "b": -1.109,
+    "2K": 0.9,
     "crest": [
-     -2.493,
-     0.24,
-     "measured at Copernicus (the map's level); gauge Parnu (4 km) +0.04 m from it: 1493 pixels"
+     -2.264,
+     0.22,
+     "measured at Copernicus (the map's level): 162 pixels"
     ],
     "water": [
-     -4.209,
+     -4.208,
      2.37,
-     8349
+     8376
     ],
-    "halves": 0.16
+    "halves": 0.1,
+    "colour": "bright"
    },
    "doubts": []
-  }
+  },
+  "muddy": true
  },
  "haademeeste": {
   "red": false,
@@ -1202,24 +1217,25 @@
  "rider-erwjn43u": {
   "bed": "rider-erwjn43u",
   "survey": {
-   "made": "2026-11-23",
+   "made": "2026-12-15",
    "scenes": 74,
    "calm": 21,
    "fit": {
-    "a": -2.143,
-    "b": -0.867,
-    "2K": 1.15,
+    "a": -2.992,
+    "b": -1.24,
+    "2K": 0.81,
     "crest": [
-     -2.596,
-     0.26,
-     "measured at Copernicus (the map's level); gauge Paldiski (5 km) -0.04 m from it: 1630 pixels"
+     -2.545,
+     0.17,
+     "measured at Copernicus (the map's level): 699 pixels"
     ],
     "water": [
      -4.453,
      2.53,
-     18641
+     18631
     ],
-    "halves": 0.09
+    "halves": 0.09,
+    "colour": "bright"
    },
    "doubts": []
   }
@@ -1227,24 +1243,25 @@
  "rider-hrpefk9r": {
   "bed": "rider-hrpefk9r",
   "survey": {
-   "made": "2026-11-23",
-   "scenes": 117,
-   "calm": 40,
+   "made": "2026-12-15",
+   "scenes": 118,
+   "calm": 41,
    "fit": {
-    "a": -3.914,
-    "b": -1.314,
-    "2K": 0.76,
+    "a": -5.875,
+    "b": -2.023,
+    "2K": 0.49,
     "crest": [
-     -3.025,
-     0.18,
-     "measured at Copernicus (the map's level); gauge Kolka (37 km) +0.23 m from it: 1419 pixels"
+     -2.986,
+     0.17,
+     "measured at Copernicus (the map's level): 1220 pixels"
     ],
     "water": [
-     -4.186,
+     -4.188,
      2.6,
-     22320
+     22212
     ],
-    "halves": 0.12
+    "halves": 0.09,
+    "colour": "bright"
    },
    "doubts": []
   }
@@ -1304,24 +1321,25 @@
  "mm-exbmqdvf": {
   "bed": "mm-exbmqdvf",
   "survey": {
-   "made": "2026-11-22",
-   "scenes": 147,
+   "made": "2026-12-15",
+   "scenes": 150,
    "calm": 9,
    "fit": {
-    "a": -2.251,
-    "b": -1.155,
-    "2K": 0.87,
+    "a": -1.365,
+    "b": -0.857,
+    "2K": 1.17,
     "crest": [
      -2.393,
      0.68,
-     "measured at EOT20's tide at the overpass (the map's): 36 pixels"
+     "measured at EOT20's tide at the overpass (the map's): 35 pixels"
     ],
     "water": [
-     -4.241,
+     -4.247,
      2.27,
      206
     ],
-    "halves": 0.21
+    "halves": 0.1,
+    "colour": "calm"
    },
    "doubts": []
   }
@@ -1379,13 +1397,13 @@
  "mm-edzqfftp": {
   "bed": "mm-edzqfftp",
   "survey": {
-   "made": "2026-11-22",
-   "scenes": 104,
+   "made": "2026-12-15",
+   "scenes": 107,
    "calm": 3,
    "fit": {
-    "a": -0.811,
-    "b": -0.438,
-    "2K": 2.28,
+    "a": -1.382,
+    "b": -0.708,
+    "2K": 1.41,
     "crest": [
      -2.375,
      0.3,
@@ -1396,38 +1414,11 @@
      2.3,
      889
     ],
-    "halves": 0.32
+    "halves": 0.44,
+    "colour": "calm"
    },
    "doubts": [
-    "the scenes' halves differ by 0.32 m"
-   ]
-  }
- },
- "mm-rwuqvkqx": {
-  "bed": "mm-rwuqvkqx",
-  "survey": {
-   "made": "2026-11-22",
-   "scenes": 108,
-   "calm": 4,
-   "fit": {
-    "a": -1.501,
-    "b": -0.55,
-    "2K": 1.82,
-    "crest": [
-     -2.763,
-     0.3,
-     "given (0 pixels measured at EOT20's tide at the overpass (the map's))"
-    ],
-    "water": [
-     -5.953,
-     2.28,
-     3217
-    ],
-    "halves": 0.58
-   },
-   "doubts": [
-    "the scenes' halves differ by 0.58 m",
-    "a river or channel near the spot (38 ha of narrow water): open it (bars.json river)?"
+    "the scenes' halves differ by 0.44 m"
    ]
   }
  },
