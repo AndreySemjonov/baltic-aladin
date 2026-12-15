@@ -305,7 +305,8 @@ def depths(names=None):
         a["measured"], a["months"] = measured_key(meas), bool(months)
         print(a["area"], f"depth up in {time.time() - t0:.0f} s ({a['depthW']} x {a['depthH']})", flush=True)
     # (The index read again: a remake's index may have come meanwhile.)
-    now = {a["area"]: a for a in (_json(STORE + "index.json") or {}).get("areas", [])}
+    stored = _json(STORE + "index.json") or {}
+    now = {a["area"]: a for a in stored.get("areas", [])}
     for a in todo:
         if a["area"] in now:
             now[a["area"]]["depth"] = stamp
@@ -324,10 +325,13 @@ def depths(names=None):
             now[a["area"]].pop("muddy", None)
             if (bars_for(a["area"]) or {}).get("muddy"):
                 now[a["area"]]["muddy"] = True
+            now[a["area"]].pop("dry", None)
+            if (bars_for(a["area"]) or {}).get("dry"):
+                now[a["area"]]["dry"] = bars_for(a["area"])["dry"]
             # (Its bars for the map's lines: [[metres from the waterline, crest depth], ...].)
             if (bars_for(a["area"]) or {}).get("bars"):
                 now[a["area"]]["bars"] = bars_for(a["area"])["bars"]
-    print("index:", _put("index.json", json.dumps({"areas": list(now.values())}).encode(), key), len(todo), "depths stamped")
+    print("index:", _put("index.json", json.dumps({**stored, "areas": list(now.values())}).encode(), key), len(todo), "depths stamped")
 
 
 def swan_files(home, depth, box, W, H, level, block="HSIGN TPS DIR"):
@@ -453,6 +457,9 @@ def make(spec, out):
             meta["river"] = True
         if (bars_for(spec["area"]) or {}).get("muddy"):
             meta["muddy"] = True
+        # (The base map's lakes that are dry ground, by OpenStreetMap's number: every map leaves them out; survey.py dry_lakes.)
+        if (bars_for(spec["area"]) or {}).get("dry"):
+            meta["dry"] = bars_for(spec["area"])["dry"]
     (home / "area.json").write_text(json.dumps(meta))
     print(spec["area"], f"done in {(time.time() - t0) / 60:.0f} min, {failed} failed", flush=True)
     if failed > len(runs) // 10:
@@ -568,7 +575,7 @@ def index(homes, drop=()):
         # (Its depth grid's stamp kept when only other levels were made.)
         if "depth" not in meta and old and "depth" in old:
             meta["depth"] = old["depth"]
-            for k in ("depthBase", "depthStep", "depthW", "depthH", "bars", "river", "measured", "months", "muddy"):
+            for k in ("depthBase", "depthStep", "depthW", "depthH", "bars", "river", "measured", "months", "muddy", "dry"):
                 if k in old:
                     meta[k] = old[k]
         areas[meta["area"]] = meta

@@ -688,6 +688,75 @@ def laser_fit(Lp, zp, L_crest, crest):
     return float(a), float(b), float(np.median(np.abs(zp - (a + b * Lp))))
 
 
+OFM = "https://tiles.openfreemap.org/planet"  # (the maps' own base tiles: style.js, GLMapStyle.swift)
+
+
+def base_lakes(meta):
+    """The base map's lakes in the window: {OpenStreetMap's number: its 10 m pixels}, from the tiles the maps draw, so the
+    number and the shape are the ones they leave out. Intermittent water not (drawn as a drying area already)."""
+    import gzip
+    import mapbox_vector_tile
+    from PIL import Image, ImageDraw
+    from rasterio.warp import transform
+
+    x0, y0, z = meta["x0"], meta["y0"], 14
+    lon, lat = transform(meta["crs"], "EPSG:4326", [x0, x0 + N * 10] * 2, [y0, y0, y0 - N * 10, y0 - N * 10])
+    tx = [(v + 180) / 360 * 2 ** z for v in lon]
+    ty = [(1 - math.log(math.tan(math.pi / 4 + math.radians(v) / 2)) / math.pi) / 2 * 2 ** z for v in lat]
+
+    def get(url):
+        for k in range(3):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "MeteoGust tools"}), timeout=60) as r:
+                    b = r.read()
+                return gzip.decompress(b) if b[:2] == b"\x1f\x8b" else b
+            except Exception:
+                if k == 2:
+                    raise
+                time.sleep(5)
+
+    url, out = json.loads(get(OFM))["tiles"][0], {}
+    for x in range(int(min(tx)), int(max(tx)) + 1):
+        for y in range(int(min(ty)), int(max(ty)) + 1):
+            b = get(url.format(z=z, x=x, y=y))
+            layer = mapbox_vector_tile.decode(b, default_options={"y_coord_down": True}).get("water") if b else None
+            for f in (layer or {}).get("features", []):
+                p, g = f["properties"], f["geometry"]
+                if p.get("class") != "lake" or p.get("intermittent") == 1 or not p.get("id"):
+                    continue
+                im = Image.new("L", (N, N), 0)
+                draw = ImageDraw.Draw(im)
+                for poly in [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"] if g["type"] == "MultiPolygon" else []:
+                    for i, ring in enumerate(poly):
+                        a = np.array(ring, float) / layer["extent"]
+                        ux, uy = transform("EPSG:4326", meta["crs"], list((x + a[:, 0]) / 2 ** z * 360 - 180),
+                                           list(np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * (y + a[:, 1]) / 2 ** z))))))
+                        draw.polygon([((u - x0) / 10, (y0 - v) / 10) for u, v in zip(ux, uy)], fill=0 if i else 1)
+                out[p["id"]] = out.get(p["id"], np.zeros((N, N), bool)) | (np.array(im) > 0)
+    return out
+
+
+def dry_lakes(lakes, G, NI, R, days, dry_nd=0.0):
+    """The base map's lakes that are dry ground (the owner, 15.12.2026, Tatajuba's lagoon of 2021: "A, just left out"): the
+    maps leave them out by their number. A lake wrongly gone is worse than a dry one drawn, so only one whole in the window,
+    half a hectare or more, at most 20 % wet in every one of 20+ scenes of 8+ months that saw 60 % of it, and bright bare
+    ground in the median: muddy water and water under plants can read as dry."""
+    out = []
+    for k, m in lakes.items():
+        if m.sum() < 50 or m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any():
+            continue
+        g, n, r = G[:, m], NI[:, m], R[:, m]
+        wet, dry = wet_dry(g, n, dry_nd)
+        ok = wet | dry
+        see = ok.mean(1) >= 0.6
+        if see.sum() < 20 or len({d[5:7] for d, s in zip(days, see) if s}) < 8 or (wet.sum(1)[see] / ok.sum(1)[see]).max() > 0.2:
+            continue
+        nir, red = float(np.nanmedian(n[see])), float(np.nanmedian(r[see]))
+        if nir >= 0.15 and (nir - red) / (nir + red) < 0.3:
+            out.append(int(k))
+    return sorted(out)
+
+
 def river_seen(more, wfrac, tidal):
     """The water the grid would open up a river or lagoon (more: 10 m pixels) against the satellite (the owner, 15.12.2026,
     Tatajuba: "How we can make it automatic?", then "Yes, A + B"): its hectares, and the share of them wet in half the
@@ -1059,6 +1128,9 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     months = seasonal(G, NI, days, sea, flat, lv=lv, tide_reach=reach, dry_nd=dry_nd)
     if months is not None:
         notes.append(f"{np.isfinite(months[0]).sum() / 100:.1f} ha of seasonal water (wet by the month, not the tide)")
+    dried = dry_lakes(base_lakes(meta), G, NI, RB[:, 0], days, dry_nd)
+    if dried:
+        notes.append(f"base-map lakes that are dry ground, left out: {', '.join(map(str, dried))}")
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{name}-months.bin.gz").unlink(missing_ok=True)
@@ -1070,7 +1142,7 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
                    "water": [round(L_w, 3), round(D_w, 2), int(ok.sum())], "halves": round(split, 2),
                    "colour": "bright" if tint is not None else "calm"},
            "ha": {f"{k:g}": round(v, 1) for k, v in stat.items()}, "dark_ha": round(dark_ha, 1), "red_ha": round(red_ha, 1), "weed_ha": round(weed_ha, 1), "flats_ha": round(flats_ha, 1), "laser": laser, "notes": notes, "doubts": doubts,
-           "river": RIVER if opens else None, "muddy": muddy, "mud_red": round(mud_red, 4) if mud_red == mud_red else None,
+           "river": RIVER if opens else None, "dry": dried, "muddy": muddy, "mud_red": round(mud_red, 4) if mud_red == mud_red else None,
            "bed": pixels, "sheet": f"{name}.png"}
     (out / f"{name}.json").write_text(json.dumps(res, indent=1))
     _picture(out / f"{name}.png", Z, water, dom | river, plants, river, res, meta, LAT, LON,
@@ -1254,6 +1326,10 @@ def apply(name, out, force=False, keep_bars=False, months_only=False):
     e["survey"] = {k: res[k] for k in ("made", "scenes", "calm", "fit", "doubts")}
     if res.get("river"):
         e.setdefault("river", res["river"])  # (a length set by hand stays)
+    if res.get("dry"):
+        e["dry"] = res["dry"]
+    else:
+        e.pop("dry", None)
     if res.get("muddy"):
         e["muddy"] = True
     else:

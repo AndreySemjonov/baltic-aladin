@@ -357,6 +357,27 @@ def test_fine_levels():
     assert [T.level_dir(x) for x in (-0.1, 0.1, 0.0)] == ["lm0.1/", "lp0.1/", ""]
 
 
+def test_dry_lakes():
+    """survey.py dry_lakes: bare sand is listed; a lake wet in one scene, a muddy one (dark in near-infrared), one under
+    plants, one cut by the window's edge and one seen in too few months are not."""
+    import survey as S
+
+    days = [f"2024-{m:02d}-{d:02d}" for m in range(1, 13) for d in (5, 20)]
+    shape = (len(days), 60, 60)
+    G, NI, R = np.full(shape, 0.2), np.full(shape, 0.3), np.full(shape, 0.25)
+    lakes = {}
+    for i, k in enumerate((1, 2, 3, 4)):
+        lakes[k] = np.zeros((60, 60), bool)
+        lakes[k][5:15, 5 + 13 * i:15 + 13 * i] = True
+    lakes[5] = np.zeros((60, 60), bool)
+    lakes[5][0:10, 40:50] = True
+    NI[7][lakes[2]] = 0.02
+    NI[:, lakes[3]], G[:, lakes[3]] = 0.08, 0.07
+    R[:, lakes[4]] = 0.05
+    assert S.dry_lakes(lakes, G, NI, R, days) == [1]
+    assert S.dry_lakes(lakes, G, NI, R, [f"2024-07-{i + 1:02d}" for i in range(24)]) == []
+
+
 def test_river_seen():
     """survey.py river_seen: a creek wet in a third of the scenes is water on a tidal coast, not on a tideless one; a lake
     the satellite never saw wet (Tatajuba's lagoon, sand since 2023) isn't; nothing to open is 0."""
@@ -393,4 +414,5 @@ if __name__ == "__main__":
     test_flat_gaps()
     test_fine_levels()
     test_river_seen()
+    test_dry_lakes()
     print("ok")
