@@ -736,7 +736,7 @@ def base_lakes(meta):
     return out
 
 
-def dry_lakes(lakes, G, NI, R, days, dry_nd=0.0):
+def dry_lakes(lakes, G, NI, R, days):
     """The base map's lakes that are dry ground (the owner, 15.12.2026, Tatajuba's lagoon of 2021: "A, just left out"): the
     maps leave them out by their number. A lake wrongly gone is worse than a dry one drawn, so only one whole in the window,
     half a hectare or more, at most 20 % wet in every one of 20+ scenes of 8+ months that saw 60 % of it, and bright bare
@@ -746,7 +746,7 @@ def dry_lakes(lakes, G, NI, R, days, dry_nd=0.0):
         if m.sum() < 50 or m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any():
             continue
         g, n, r = G[:, m], NI[:, m], R[:, m]
-        wet, dry = wet_dry(g, n, dry_nd)
+        wet, dry = wet_dry(g, n)  # (not muddy water's MUD_DRY: Tatajuba's sand isn't that dry, the median below tells mud)
         ok = wet | dry
         see = ok.mean(1) >= 0.6
         if see.sum() < 20 or len({d[5:7] for d, s in zip(days, see) if s}) < 8 or (wet.sum(1)[see] / ok.sum(1)[see]).max() > 0.2:
@@ -1128,7 +1128,7 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     months = seasonal(G, NI, days, sea, flat, lv=lv, tide_reach=reach, dry_nd=dry_nd)
     if months is not None:
         notes.append(f"{np.isfinite(months[0]).sum() / 100:.1f} ha of seasonal water (wet by the month, not the tide)")
-    dried = dry_lakes(base_lakes(meta), G, NI, RB[:, 0], days, dry_nd)
+    dried = dry_lakes(base_lakes(meta), G, NI, RB[:, 0], days)
     if dried:
         notes.append(f"base-map lakes that are dry ground, left out: {', '.join(map(str, dried))}")
     out = Path(out)

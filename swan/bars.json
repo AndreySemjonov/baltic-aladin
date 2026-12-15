@@ -1566,5 +1566,37 @@
    },
    "doubts": []
   }
+ },
+ "mm-whh7habf": {
+  "bed": "mm-whh7habf",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 91,
+   "calm": 0,
+   "fit": {
+    "a": -9.028,
+    "b": -3.838,
+    "2K": 0.26,
+    "crest": [
+     -2.43,
+     0.3,
+     "given (0 pixels measured at EOT20's tide at the overpass (the map's))"
+    ],
+    "water": [
+     -2.986,
+     2.43,
+     52205
+    ],
+    "halves": 1.11,
+    "colour": "calm"
+   },
+   "doubts": []
+  },
+  "river": 3000,
+  "muddy": true,
+  "dry": [
+   13406370,
+   13406371
+  ]
  }
 }
