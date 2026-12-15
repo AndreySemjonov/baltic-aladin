@@ -45,6 +45,8 @@ def test_bed_fill():
     assert np.all(np.isfinite(mid)) and 0.2 < mid.mean() < 1.4 and np.all(np.diff(mid) >= -1e-3), mid
     assert 0.8 < w[100, 90] < 0.9 and w[100, 70] == 1.0 and w[100, 150] < 0.1 and np.isnan(f[100, 199])
     assert w[2, 70] < 0.1 and w[30, 70] == 1.0  # (the window's edge 250 m: 25 pixels)
+    w = A._bed_fill(z, 10.0, *A.FLATS_M)[1]  # (a bed of flats only: its readings kept, nothing 60 m out)
+    assert w[100, 119] == 1.0 and w[100, 120] == 1.0 and w[100, 126] == 0
 
 
 def test_bed_lone_reading():
@@ -359,7 +361,7 @@ def test_fine_levels():
 
 def test_dry_lakes():
     """survey.py dry_lakes: bare sand is listed; a lake wet in one scene, a muddy one (dark in near-infrared), one under
-    plants, one cut by the window's edge and one seen in too few months are not."""
+    plants, one cut by the window's edge, one 40 m wide (all bank) and one seen in too few months are not."""
     import survey as S
 
     days = [f"2024-{m:02d}-{d:02d}" for m in range(1, 13) for d in (5, 20)]
@@ -368,9 +370,11 @@ def test_dry_lakes():
     lakes = {}
     for i, k in enumerate((1, 2, 3, 4)):
         lakes[k] = np.zeros((60, 60), bool)
-        lakes[k][5:15, 5 + 13 * i:15 + 13 * i] = True
+        lakes[k][5:17, 5 + 13 * i:17 + 13 * i] = True
     lakes[5] = np.zeros((60, 60), bool)
-    lakes[5][0:10, 40:50] = True
+    lakes[5][0:12, 40:52] = True
+    lakes[6] = np.zeros((60, 60), bool)
+    lakes[6][40:44, 5:55] = True
     NI[7][lakes[2]] = 0.02
     NI[:, lakes[3]], G[:, lakes[3]] = 0.08, 0.07
     R[:, lakes[4]] = 0.05

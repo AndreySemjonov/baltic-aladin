@@ -518,7 +518,7 @@ def seasonal(G, NI, days, sea, flat, reach=1500, shore=20, swing=0.0, least=50, 
 WALL_M = 30.0  # m round a breakwater's line (OpenStreetMap's) the bed leaves unread
 
 
-def _bed_out(name, a, Z, valid, meta, out, months=None, river=None):
+def _bed_out(name, a, Z, valid, meta, out, months=None, river=None, flats=False):
     """The depths (Z, m below mean sea level, UTM's 10 m pixels) where valid, on the area's fine grid (tables.FINE x
     SWAN's) over the window: OUT/NAME-bed.json + .bin.gz (area.py bed_for: 2 cm steps from the depths' base, 255 none,
     254 a river or channel left to the chart: river, where no depth was measured)."""
@@ -565,7 +565,8 @@ def _bed_out(name, a, Z, valid, meta, out, months=None, river=None):
     chart = inside & river[rr, cc] & ~good if river is not None else np.zeros_like(good)
     b = np.where(good, np.clip(np.round((z - base) / step), 0, 253), np.where(chart, 254, 255)).astype(np.uint8)
     (out / f"{name}-bed.json").write_text(json.dumps({"box": bbox, "W": bw, "H": bh, "base": base,
-                                                       "step": step, "note": f"survey.py {time.strftime('%Y-%m-%d')}"}, indent=1))
+                                                       "step": step, "note": f"survey.py {time.strftime('%Y-%m-%d')}",
+                                                       **({"flats": True} if flats else {})}, indent=1))  # (area.py FLATS_M)
     (out / f"{name}-bed.bin.gz").write_bytes(gzip.compress(b.tobytes(), 9))
     # (The seasonal water's months on the same grid: OUT/NAME-months.bin.gz, 12 planes, the share x 254, 255 none.)
     if months is not None:
@@ -740,10 +741,16 @@ def dry_lakes(lakes, G, NI, R, days):
     """The base map's lakes that are dry ground (the owner, 15.12.2026, Tatajuba's lagoon of 2021: "A, just left out"): the
     maps leave them out by their number. A lake wrongly gone is worse than a dry one drawn, so only one whole in the window,
     half a hectare or more, at most 20 % wet in every one of 20+ scenes of 8+ months that saw 60 % of it, and bright bare
-    ground in the median: muddy water and water under plants can read as dry."""
+    ground in the median: muddy water and water under plants can read as dry. Judged 20 m in from its banks: Florida's
+    ponds 30-50 m wide read dry from the grass round them (mm-njfakchz, 15.12.2026)."""
+    from scipy.ndimage import binary_erosion
+
     out = []
     for k, m in lakes.items():
-        if m.sum() < 50 or m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any():
+        if m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any():
+            continue
+        m = binary_erosion(m, iterations=2)
+        if m.sum() < 50:
             continue
         g, n, r = G[:, m], NI[:, m], R[:, m]
         wet, dry = wet_dry(g, n)  # (not muddy water's MUD_DRY: Tatajuba's sand isn't that dry, the median below tells mud)
@@ -1135,7 +1142,7 @@ def survey(name, a, data, out, crest=CREST, red=True, weed=None):
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{name}-months.bin.gz").unlink(missing_ok=True)
     (out / f"{name}-months.json").unlink(missing_ok=True)
-    pixels = _bed_out(name, a, Z, dom | flat, meta, out, months, river)
+    pixels = _bed_out(name, a, Z, dom | flat, meta, out, months, river, flats=not dom.any())
     rgb = np.nanmedian(RB[calm], 0) if np.isfinite(RB[calm]).any() else None
     res = {"area": name, "made": time.strftime("%Y-%m-%d"), "scenes": len(G), "calm": n_calm,
            "fit": {"a": round(a0, 3), "b": round(b, 3), "2K": round(two_k, 2), "crest": [round(L_crest, 3), round(crest, 2), how],

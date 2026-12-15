@@ -273,20 +273,27 @@ def bed_for(name):
     b = np.frombuffer(gzip.decompress((BEDS / f"{name}.bin.gz").read_bytes()), np.uint8).reshape(meta["H"], meta["W"])
     z = np.where(b >= 254, np.nan, b * meta["step"] + meta["base"]).astype(np.float32)
     lat = math.atan(math.sinh(math.pi * (1 - 2 * (meta["box"][1] + meta["box"][3] / 2))))
-    z, w = _bed_fill(z, meta["box"][2] * EARTH * math.cos(lat) / meta["W"])
+    z, w = _bed_fill(z, meta["box"][2] * EARTH * math.cos(lat) / meta["W"], *(FLATS_M if meta.get("flats") else ()))
     z, w = np.where(b == 254, np.nan, z).astype(np.float32), np.where(b == 254, 0, w).astype(np.float32)
     return dict(meta, z=z, w=w)
 
 
-def _bed_fill(z, px):
+NEAR_M, FILL_M, EDGE_M = 70.0, 250.0, 250.0
+# A bed of the tidal flats only (survey.py, muddy or never calm water: its json "flats"): the deep water beside them has no
+# reading, and the full fill took a beach's thin strip 150 m out to sea (91 ha at El Medano, 15.12.2026; 3 so).
+FLATS_M = 20.0, 60.0
+
+
+def _bed_fill(z, px, near=NEAR_M, far=FILL_M):
     """A bed's readings (NaN none) on px-metre pixels: (z filled, its weight 0-1).
     Water without a reading (a dark weed patch, a cloud's speckle, the band between a bar and the reeds too dark to
-    read, the beach's rim) filled from the readings round it, finest first, to FILL_M from one: left empty, the old
+    read, the beach's rim) filled from the readings round it, finest first, to far metres from one: left empty, the old
     ~100 m depth tiles showed through as deep squares on the bank (21.11.2026, Berzciems), then as stepped blocks
     beside Haademeeste's reed islands (the owner, 22.11.2026: "make it according our automatic approach", "Yes, all
-    three"). Its weight fades from NEAR_M to FILL_M from a reading, and over EDGE_M inside the window's own edge, so
+    three"). Its weight fades from near to far metres from a reading, and over EDGE_M inside the window's own edge, so
     the tiles take over gradually (a straight line across the shallows at the window's edge otherwise). Water too
-    deep to read borders ~2.4 m readings, which _bed doesn't trust anyway, so the tiles still decide there."""
+    deep to read borders ~2.4 m readings, which _bed doesn't trust anyway, so the tiles still decide there. Not in a bed of
+    flats only (its colour depths out): FLATS_M."""
     from scipy.ndimage import distance_transform_edt, gaussian_filter
 
     ok = ~np.isnan(z)
@@ -301,7 +308,7 @@ def _bed_fill(z, px):
     num, den = gaussian_filter(np.where(have, filled, 0.0), 30 / px), gaussian_filter(have.astype(np.float32), 30 / px)
     soft = ~ok & have & (den > 0.2)
     filled[soft] = num[soft] / den[soft]
-    w = np.clip((FILL_M - dist) / (FILL_M - NEAR_M), 0, 1)
+    w = np.clip((far - dist) / (far - near), 0, 1)
     H, W = z.shape
     yy, xx = np.ogrid[:H, :W]
     edge = np.minimum(np.minimum(yy, H - 1 - yy), np.minimum(xx, W - 1 - xx)) * px
@@ -312,9 +319,6 @@ def _bed_fill(z, px):
     # What is this?")
     w = np.where(np.isfinite(filled), w, 0).astype(np.float32)
     return np.where(w > 0, filled, np.nan).astype(np.float32), w
-
-
-NEAR_M, FILL_M, EDGE_M = 70.0, 250.0, 250.0
 
 
 def _bed(depth, box, W, H, bed, cover=None, surveyed=None):

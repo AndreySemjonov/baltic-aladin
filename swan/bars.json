@@ -1598,5 +1598,646 @@
    13406370,
    13406371
   ]
+ },
+ "mm-wv6pogwd": {
+  "river": 0,
+  "bed": "mm-wv6pogwd",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 69,
+   "calm": 36,
+   "fit": {
+    "a": -3.612,
+    "b": -1.033,
+    "2K": 0.97,
+    "crest": [
+     -3.788,
+     0.3,
+     "given (1 pixels measured at EOT20's tide at the overpass (the map's))"
+    ],
+    "water": [
+     -5.515,
+     2.08,
+     40787
+    ],
+    "halves": 0.12,
+    "colour": "calm"
+   },
+   "doubts": []
+  }
+ },
+ "mm-fwkmlpzb": {
+  "river": 0,
+  "bed": "mm-fwkmlpzb",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 62,
+   "calm": 10,
+   "fit": {
+    "a": -2.639,
+    "b": -1.017,
+    "2K": 0.98,
+    "crest": [
+     -3.327,
+     0.75,
+     "measured at EOT20's tide at the overpass (the map's): 1045 pixels"
+    ],
+    "water": [
+     -4.906,
+     2.35,
+     744
+    ],
+    "halves": 0.2,
+    "colour": "calm"
+   },
+   "doubts": []
+  }
+ },
+ "mm-edq9jhw7": {
+  "bed": "mm-edq9jhw7",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 130,
+   "calm": 10,
+   "fit": {
+    "a": -2.581,
+    "b": -0.933,
+    "2K": 1.07,
+    "crest": [
+     -3.699,
+     0.87,
+     "measured at EOT20's tide at the overpass (the map's): 3688 pixels"
+    ],
+    "water": [
+     -5.473,
+     2.53,
+     50563
+    ],
+    "halves": 0.2,
+    "colour": "calm"
+   },
+   "doubts": []
+  },
+  "muddy": true
+ },
+ "mm-s4ara6xl": {
+  "bed": "mm-s4ara6xl",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 44,
+   "calm": 30,
+   "fit": {
+    "a": -2.09,
+    "b": -0.825,
+    "2K": 1.21,
+    "crest": [
+     -2.896,
+     0.3,
+     "given (1 pixels measured at Copernicus (the map's level))"
+    ],
+    "water": [
+     -5.646,
+     2.57,
+     22418
+    ],
+    "halves": 0.08,
+    "colour": "bright"
+   },
+   "doubts": []
+  }
+ },
+ "mm-wnj5dm8k": {
+  "bed": "mm-wnj5dm8k",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 92,
+   "calm": 58,
+   "fit": {
+    "a": -2.55,
+    "b": -1.051,
+    "2K": 0.95,
+    "crest": [
+     -2.712,
+     0.3,
+     "given (6 pixels measured at Copernicus (the map's level))"
+    ],
+    "water": [
+     -4.757,
+     2.45,
+     3201
+    ],
+    "halves": 0.05,
+    "colour": "bright"
+   },
+   "doubts": []
+  }
+ },
+ "mm-z9nt3vza": {
+  "bed": "mm-z9nt3vza",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 81,
+   "calm": 14,
+   "fit": {
+    "a": -5.655,
+    "b": -1.732,
+    "2K": 0.58,
+    "crest": [
+     -3.45,
+     0.32,
+     "measured at EOT20's tide at the overpass (the map's): 1779 pixels"
+    ],
+    "water": [
+     -4.83,
+     2.71,
+     9676
+    ],
+    "halves": 0.23,
+    "colour": "calm"
+   },
+   "doubts": []
+  },
+  "muddy": true
+ },
+ "mm-7nhxvnp7": {
+  "bed": "mm-7nhxvnp7",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 98,
+   "calm": 11,
+   "fit": {
+    "a": -7.052,
+    "b": -4.044,
+    "2K": 0.25,
+    "crest": [
+     -1.752,
+     0.03,
+     "measured at EOT20's tide at the overpass (the map's): 1930 pixels"
+    ],
+    "water": [
+     -2.559,
+     3.3,
+     34955
+    ],
+    "halves": 0.46,
+    "colour": "calm"
+   },
+   "doubts": [
+    "anchored on 1-5 m water (little at 1.5-3 m on our grid): 34955 pixels",
+    "the scenes' halves differ by 0.46 m",
+    "a river or channel near the spot (12 ha of narrow water): open it (bars.json river)?"
+   ]
+  }
+ },
+ "mm-d2b3ktfj": {
+  "bed": "mm-d2b3ktfj",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 62,
+   "calm": 12,
+   "fit": {
+    "a": -2.007,
+    "b": -0.842,
+    "2K": 1.19,
+    "crest": [
+     -3.298,
+     0.77,
+     "measured at EOT20's tide at the overpass (the map's): 1591 pixels"
+    ],
+    "water": [
+     -5.181,
+     2.36,
+     370
+    ],
+    "halves": 0.13,
+    "colour": "calm"
+   },
+   "doubts": [
+    "a river or channel near the spot (26 ha of narrow water): open it (bars.json river)?"
+   ]
+  }
+ },
+ "mm-k9it9lbm": {
+  "bed": "mm-k9it9lbm",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 76,
+   "calm": 4,
+   "fit": {
+    "a": -6.17,
+    "b": -2.132,
+    "2K": 0.47,
+    "crest": [
+     -3.035,
+     0.3,
+     "given (0 pixels measured at EOT20's tide at the overpass (the map's))"
+    ],
+    "water": [
+     -3.901,
+     2.15,
+     49005
+    ],
+    "halves": 0.34,
+    "colour": "calm"
+   },
+   "doubts": [
+    "the scenes' halves differ by 0.34 m"
+   ]
+  },
+  "dry": [
+   654987694
+  ],
+  "muddy": true
+ },
+ "mm-ngsjupcj": {
+  "bed": "mm-ngsjupcj",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 75,
+   "calm": 1,
+   "fit": {
+    "a": -12.524,
+    "b": -5.301,
+    "2K": 0.19,
+    "crest": [
+     -2.419,
+     0.3,
+     "given (0 pixels measured at EOT20's tide at the overpass (the map's))"
+    ],
+    "water": [
+     -2.771,
+     2.17,
+     44530
+    ],
+    "halves": NaN,
+    "colour": "calm"
+   },
+   "doubts": [
+    "a river or channel near the spot (40 ha of narrow water): open it (bars.json river)?"
+   ]
+  },
+  "muddy": true
+ },
+ "mm-pay2qh8g": {
+  "bed": "mm-pay2qh8g",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 49,
+   "calm": 12,
+   "fit": {
+    "a": -6.273,
+    "b": -1.779,
+    "2K": 0.56,
+    "crest": [
+     -3.85,
+     0.58,
+     "measured at EOT20's tide at the overpass (the map's): 4103 pixels"
+    ],
+    "water": [
+     -4.999,
+     2.62,
+     11209
+    ],
+    "halves": 0.57,
+    "colour": "calm"
+   },
+   "doubts": [
+    "the scenes' halves differ by 0.57 m"
+   ]
+  }
+ },
+ "mm-tgbradwa": {
+  "bed": "mm-tgbradwa",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 89,
+   "calm": 51,
+   "fit": {
+    "a": -4.915,
+    "b": -2.098,
+    "2K": 0.48,
+    "crest": [
+     -2.526,
+     0.38,
+     "measured at Copernicus (the map's level): 391 pixels"
+    ],
+    "water": [
+     -3.608,
+     2.65,
+     454
+    ],
+    "halves": 0.04,
+    "colour": "bright"
+   },
+   "doubts": [
+    "a river or channel near the spot (18 ha of narrow water): open it (bars.json river)?"
+   ]
+  }
+ },
+ "mm-uv7vqxaj": {
+  "bed": "mm-uv7vqxaj",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 93,
+   "calm": 36,
+   "fit": {
+    "a": -2.152,
+    "b": -1.195,
+    "2K": 0.84,
+    "crest": [
+     -2.103,
+     0.36,
+     "measured at Copernicus (the map's level): 243 pixels"
+    ],
+    "water": [
+     -3.751,
+     2.33,
+     36677
+    ],
+    "halves": 0.03,
+    "colour": "bright"
+   },
+   "doubts": [
+    "a river or channel near the spot (12 ha of narrow water): open it (bars.json river)?"
+   ]
+  }
+ },
+ "mm-6amgrfuv": {
+  "bed": "mm-6amgrfuv",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 287,
+   "calm": 42,
+   "fit": {
+    "a": -1.177,
+    "b": -0.799,
+    "2K": 1.25,
+    "crest": [
+     -2.137,
+     0.53,
+     "measured at EOT20's tide at the overpass (the map's): 4300 pixels"
+    ],
+    "water": [
+     -4.317,
+     2.27,
+     12371
+    ],
+    "halves": 0.03,
+    "colour": "calm"
+   },
+   "doubts": []
+  }
+ },
+ "mm-lgtnzhag": {
+  "bed": "mm-lgtnzhag",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 78,
+   "calm": 0,
+   "fit": {
+    "a": -15.59,
+    "b": -5.821,
+    "2K": 0.17,
+    "crest": [
+     -2.73,
+     0.3,
+     "given (0 pixels measured at EOT20's tide at the overpass (the map's))"
+    ],
+    "water": [
+     -3.106,
+     2.49,
+     47231
+    ],
+    "halves": 1.1,
+    "colour": "calm"
+   },
+   "doubts": []
+  },
+  "river": 3000,
+  "muddy": true
+ },
+ "mm-pzxshess": {
+  "bed": "mm-pzxshess",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 156,
+   "calm": 31,
+   "fit": {
+    "a": -7.105,
+    "b": -3.067,
+    "2K": 0.33,
+    "crest": [
+     -2.207,
+     -0.34,
+     "measured at EOT20's tide at the overpass (the map's): 5316 pixels"
+    ],
+    "water": [
+     -3.137,
+     2.52,
+     14319
+    ],
+    "halves": 0.23,
+    "colour": "calm"
+   },
+   "doubts": []
+  }
+ },
+ "mm-ujbhzttk": {
+  "bed": "mm-ujbhzttk",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 92,
+   "calm": 65,
+   "fit": {
+    "a": -3.048,
+    "b": -1.198,
+    "2K": 0.83,
+    "crest": [
+     -2.796,
+     0.3,
+     "given (3 pixels measured at Copernicus (the map's level))"
+    ],
+    "water": [
+     -4.71,
+     2.59,
+     30385
+    ],
+    "halves": 0.04,
+    "colour": "bright"
+   },
+   "doubts": []
+  }
+ },
+ "mm-dkwzcwxj": {
+  "bed": "mm-dkwzcwxj",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 84,
+   "calm": 25,
+   "fit": {
+    "a": -4.905,
+    "b": -1.768,
+    "2K": 0.57,
+    "crest": [
+     -2.944,
+     0.3,
+     "given (0 pixels measured at LemmerTG (17 km): the gauge's zero, not the map's)"
+    ],
+    "water": [
+     -3.897,
+     1.98,
+     20480
+    ],
+    "halves": 0.23,
+    "colour": "bright"
+   },
+   "doubts": [
+    "levels from LemmerTG (17 km): the gauge's zero, not the map's (Copernicus missing): the crest may be off by the gauge's datum"
+   ]
+  }
+ },
+ "mm-j6jfnhkv": {
+  "bed": "mm-j6jfnhkv",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 86,
+   "calm": 31,
+   "fit": {
+    "a": -1.037,
+    "b": -0.632,
+    "2K": 1.58,
+    "crest": [
+     -2.282,
+     0.41,
+     "measured at Copernicus (the map's level): 366 pixels"
+    ],
+    "water": [
+     -5.344,
+     2.34,
+     4475
+    ],
+    "halves": 0.03,
+    "colour": "bright"
+   },
+   "doubts": [
+    "light's fall-off 2K 1.58/m (Baltic water 0.15-1.5)"
+   ]
+  }
+ },
+ "mm-pt2nvxee": {
+  "bed": "mm-pt2nvxee",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 86,
+   "calm": 13,
+   "fit": {
+    "a": -10.118,
+    "b": -2.721,
+    "2K": 0.37,
+    "crest": [
+     -3.638,
+     -0.22,
+     "measured at EOT20's tide at the overpass (the map's): 2501 pixels"
+    ],
+    "water": [
+     -4.699,
+     2.67,
+     5977
+    ],
+    "halves": 0.35,
+    "colour": "calm"
+   },
+   "doubts": [
+    "the scenes' halves differ by 0.35 m"
+   ]
+  },
+  "muddy": true
+ },
+ "mm-upcjdkrt": {
+  "bed": "mm-upcjdkrt",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 81,
+   "calm": 18,
+   "fit": {
+    "a": -25.185,
+    "b": -8.262,
+    "2K": 0.12,
+    "crest": [
+     -2.95,
+     -0.81,
+     "measured at EOT20's tide at the overpass (the map's): 2235 pixels"
+    ],
+    "water": [
+     -3.492,
+     3.66,
+     27083
+    ],
+    "halves": 0.83,
+    "colour": "calm"
+   },
+   "doubts": [
+    "anchored on 1-5 m water (little at 1.5-3 m on our grid): 27083 pixels",
+    "light's fall-off 2K 0.12/m (Baltic water 0.15-1.5)",
+    "the scenes' halves differ by 0.83 m"
+   ]
+  }
+ },
+ "rider-8efjd9qm": {
+  "bed": "rider-8efjd9qm",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 99,
+   "calm": 67,
+   "fit": {
+    "a": -9.073,
+    "b": -2.731,
+    "2K": 0.37,
+    "crest": [
+     -3.432,
+     0.3,
+     "given (0 pixels measured at Copernicus (the map's level))"
+    ],
+    "water": [
+     -4.768,
+     3.95,
+     46915
+    ],
+    "halves": 0.11,
+    "colour": "bright"
+   },
+   "doubts": [
+    "anchored on 1-5 m water (little at 1.5-3 m on our grid): 46915 pixels",
+    "a weak fit (2K 0.37/m, the crest given): bars further out may be missing",
+    "24 of the 62 ha under 1 m read as drying"
+   ]
+  }
+ },
+ "mm-s3n22nnd": {
+  "bed": "mm-s3n22nnd",
+  "survey": {
+   "made": "2026-12-15",
+   "scenes": 48,
+   "calm": 0,
+   "fit": {
+    "a": -1.931,
+    "b": -0.813,
+    "2K": 1.23,
+    "crest": [
+     -2.743,
+     0.3,
+     "given (0 pixels measured at EOT20's tide at the overpass (the map's))"
+    ],
+    "water": [
+     -4.862,
+     2.02,
+     16530
+    ],
+    "halves": 0.17,
+    "colour": "calm"
+   },
+   "doubts": []
+  },
+  "muddy": true
  }
 }
