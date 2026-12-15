@@ -19,6 +19,8 @@ from pathlib import Path
 
 BEAMS = ("gt1l", "gt1r", "gt2l", "gt2r", "gt3l", "gt3r")
 BATHY = 40  # class_ph: seabed (41 the sea surface)
+ATL24 = "C4312123631-NSIDC_CPRD"  # version 3 in NASA's catalogue
+EPOCH = 1514764800  # delta_time's zero, 2018-01-01, in Unix s
 
 
 def area_bbox(name):
@@ -94,6 +96,48 @@ def _pass(job):
     return pts
 
 
+def _read(h, box, day):
+    """An ATL24 file's seabed photons in the box, as points (the docstring's columns)."""
+    (W, S, E, N), pts = box, []
+    for b in BEAMS:
+        if b not in h or "lat_ph" not in h[b]:
+            continue
+        g = h[b]
+        i0, i1 = _span(g["lat_ph"], S, N)
+        if i1 <= i0:
+            continue
+        la, lo, cls, oh, conf, t = (g[k][i0:i1] for k in ("lat_ph", "lon_ph", "class_ph", "ortho_h", "confidence", "delta_time"))
+        d = g["surface_h"][i0:i1] - oh
+        keep = (cls == BATHY) & (lo >= W) & (lo <= E) & (d == d)
+        pts += [[round(float(y), 6), round(float(x), 6), round(float(z), 2), day, b, round(float(c), 2), round(float(o), 2),
+                 int(EPOCH + q)] for y, x, z, c, o, q in zip(la[keep], lo[keep], d[keep], conf[keep], oh[keep], t[keep])]
+    return pts
+
+
+def by_harmony(box):
+    """The box's seabed photons from NASA's Harmony (it cuts each pass's file to the box on NASA's side; the owner's
+    Earthdata login, as the files'). SlideRule wants a GitHub token with write access since its v5.9 (15.12.2026)."""
+    import os
+    import re
+    import tempfile
+
+    import h5py
+    from harmony import BBox, Client, Collection, Request
+
+    client = Client(auth=(os.environ["EARTHDATA_USERNAME"], os.environ["EARTHDATA_PASSWORD"]))
+    job = client.submit(Request(collection=Collection(id=ATL24), spatial=BBox(*box), skip_preview=True))
+    client.wait_for_processing(job)
+    pts = []
+    with tempfile.TemporaryDirectory() as tmp:
+        files = sorted(f.result() for f in client.download_all(job, directory=tmp))
+        for f in files:
+            d = re.search(r"ATL24_(\d{4})(\d\d)(\d\d)", f)
+            with h5py.File(f, "r") as h:
+                pts += _read(h, box, "-".join(d.groups()))
+    print(f"harmony: {len(files)} passes, {len(pts)} seabed points", flush=True)
+    return pts
+
+
 def by_sliderule(box):
     """The box's seabed photons from SlideRule (NASA's ICESat-2 service, slideruleearth.io: it cuts ATL24 out next to
     the data, public, no login; its example atl24_access.ipynb: sliderule.run("atl24x", parms, aoi=aoi)). Its columns
@@ -126,6 +170,12 @@ def by_sliderule(box):
 
 def points(name, out, via="sliderule"):
     W, S, E, N = area_bbox(name)
+    if via == "harmony":
+        t0 = time.time()
+        pts = by_harmony((W, S, E, N))
+        print(name, f"in {time.time() - t0:.0f} s", flush=True)
+        _write(name, out, (W, S, E, N), pts, "harmony", len({(p[3], p[4]) for p in pts}))
+        return
     if via == "sliderule":
         t0 = time.time()
         try:
@@ -182,4 +232,4 @@ def _by_files(name, out, box):
 if __name__ == "__main__":
     args = sys.argv[1:]
     points(args[0], args[args.index("--out") + 1] if "--out" in args else "icesat",
-           "files" if "--files" in args else "sliderule")
+           "files" if "--files" in args else "sliderule" if "--sliderule" in args else "harmony")
