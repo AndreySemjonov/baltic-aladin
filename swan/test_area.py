@@ -361,7 +361,7 @@ def test_fine_levels():
 
 def test_dry_lakes():
     """survey.py dry_lakes: bare sand is listed; a lake wet in one scene, a muddy one (dark in near-infrared), one under
-    plants, one cut by the window's edge, one 40 m wide (all bank) and one seen in too few months are not."""
+    plants, one cut by the window's edge, a pond 40 m wide between bare banks and one seen in too few months are not."""
     import survey as S
 
     days = [f"2024-{m:02d}-{d:02d}" for m in range(1, 13) for d in (5, 20)]
@@ -378,6 +378,7 @@ def test_dry_lakes():
     NI[7][lakes[2]] = 0.02
     NI[:, lakes[3]], G[:, lakes[3]] = 0.08, 0.07
     R[:, lakes[4]] = 0.05
+    G[:, 41:43, 6:54], NI[:, 41:43, 6:54] = 0.07, 0.08  # (the narrow pond's inside dark, its banks bare)
     assert S.dry_lakes(lakes, G, NI, R, days) == [1]
     assert S.dry_lakes(lakes, G, NI, R, [f"2024-07-{i + 1:02d}" for i in range(24)]) == []
 

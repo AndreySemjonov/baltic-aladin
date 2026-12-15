@@ -740,23 +740,23 @@ def base_lakes(meta):
 def dry_lakes(lakes, G, NI, R, days):
     """The base map's lakes that are dry ground (the owner, 15.12.2026, Tatajuba's lagoon of 2021: "A, just left out"): the
     maps leave them out by their number. A lake wrongly gone is worse than a dry one drawn, so only one whole in the window,
-    half a hectare or more, at most 20 % wet in every one of 20+ scenes of 8+ months that saw 60 % of it, and bright bare
-    ground in the median: muddy water and water under plants can read as dry. Judged 20 m in from its banks: Florida's
-    ponds 30-50 m wide read dry from the grass round them (mm-njfakchz, 15.12.2026)."""
+    half a hectare or more, at most 30 % wet in every one of 20+ scenes of 8+ months that saw 60 % of it, and bright bare
+    ground in the median: muddy water and water under plants can read as dry. Judged 10 m in from its banks: Florida's
+    ponds 30-50 m wide read dry from the grass round them (mm-njfakchz, 15.12.2026). Tatajuba's wettest scene 0.23, so 0.3."""
     from scipy.ndimage import binary_erosion
 
     out = []
     for k, m in lakes.items():
         if m[0].any() or m[-1].any() or m[:, 0].any() or m[:, -1].any():
             continue
-        m = binary_erosion(m, iterations=2)
+        m = binary_erosion(m)
         if m.sum() < 50:
             continue
         g, n, r = G[:, m], NI[:, m], R[:, m]
         wet, dry = wet_dry(g, n)  # (not muddy water's MUD_DRY: Tatajuba's sand isn't that dry, the median below tells mud)
         ok = wet | dry
         see = ok.mean(1) >= 0.6
-        if see.sum() < 20 or len({d[5:7] for d, s in zip(days, see) if s}) < 8 or (wet.sum(1)[see] / ok.sum(1)[see]).max() > 0.2:
+        if see.sum() < 20 or len({d[5:7] for d, s in zip(days, see) if s}) < 8 or (wet.sum(1)[see] / ok.sum(1)[see]).max() > 0.3:
             continue
         nir, red = float(np.nanmedian(n[see])), float(np.nanmedian(r[see]))
         if nir >= 0.15 and (nir - red) / (nir + red) < 0.3:
