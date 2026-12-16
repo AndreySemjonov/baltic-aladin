@@ -31,7 +31,7 @@ def load(south, north, west, east, start, end):
             dataset_id=DATASET, variables=["sla", "thetao", "uo", "vo"],
             minimum_longitude=west, maximum_longitude=east, minimum_latitude=south, maximum_latitude=north,
             start_datetime=start.strftime("%Y-%m-%dT%H:%M:%S"), end_datetime=end.strftime("%Y-%m-%dT%H:%M:%S"),
-            minimum_depth=0, maximum_depth=2)
+            minimum_depth=0, maximum_depth=2, chunk_size_limit=0)  # only the hours asked for (waves_composite.py CHUNKS)
         surface = {}
         for name in ("thetao", "uo", "vo"):
             values = ds[name]
@@ -60,7 +60,8 @@ def load_ice(south, north, west, east, start, end):
         ds = copernicusmarine.open_dataset(
             dataset_id=DATASET, variables=["siconc", "sithick"],
             minimum_longitude=west, maximum_longitude=east, minimum_latitude=south, maximum_latitude=north,
-            start_datetime=start.strftime("%Y-%m-%dT%H:%M:%S"), end_datetime=end.strftime("%Y-%m-%dT%H:%M:%S"))
+            start_datetime=start.strftime("%Y-%m-%dT%H:%M:%S"), end_datetime=end.strftime("%Y-%m-%dT%H:%M:%S"),
+            chunk_size_limit=0)
         times = [int(t) for t in ds["time"].values.astype("datetime64[s]").astype(np.int64)]
         out = {"times": times, "lats": ds["latitude"].values.astype(np.float64), "lons": ds["longitude"].values.astype(np.float64),
                "cover": ds["siconc"].values.astype(np.float32), "thickness": ds["sithick"].values.astype(np.float32)}
@@ -87,7 +88,8 @@ def load_waves(south, north, west, east, times):
         import copernicusmarine
         ds = copernicusmarine.open_dataset(
             dataset_id=WAVES, variables=["VHM0", "VMDR", "VTPK"],
-            minimum_longitude=west, maximum_longitude=east, minimum_latitude=south, maximum_latitude=north)
+            minimum_longitude=west, maximum_longitude=east, minimum_latitude=south, maximum_latitude=north,
+            chunk_size_limit=0)
         stamps = [int(t) for t in ds["time"].values.astype("datetime64[s]").astype(np.int64)]
         wanted = {int(t.timestamp()) for t in times}
         keep = [i for i, t in enumerate(stamps) if t in wanted]

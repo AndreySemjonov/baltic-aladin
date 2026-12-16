@@ -95,10 +95,12 @@ def open_dataset(dataset, variables, box=None, span=None):
     `span` (first and last Unix time): only those hours (15.10.2026: a whole run's North Sea in
     three processes at once ran the helper out of memory)."""
     import copernicusmarine
-    extra = {}
+    # Only the hours asked for, not the toolbox's big groups of them (waves_composite.py CHUNKS): the world sea's 12 hours
+    # 2.6 GB and 945 MB down instead of 7.5 GB and 6 GB, the same values (16.12.2026).
+    extra = {"chunk_size_limit": 0}
     if box:
         south, north, west, east = box
-        extra = {"minimum_latitude": south, "maximum_latitude": north, "minimum_longitude": west, "maximum_longitude": east}
+        extra.update(minimum_latitude=south, maximum_latitude=north, minimum_longitude=west, maximum_longitude=east)
     if span:
         def stamp(t):
             return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")

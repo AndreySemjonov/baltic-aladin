@@ -47,7 +47,8 @@ def main():
     started = time.time()
     now = datetime.now(timezone.utc)
     run_time = now.replace(hour=now.hour // 3 * 3, minute=0, second=0, microsecond=0)
-    ds = copernicusmarine.open_dataset(dataset_id=DATASET, variables=list(VARIABLES + TOTAL + (DIRECTION,) + CHOP), service="arco-geo-series")
+    ds = copernicusmarine.open_dataset(dataset_id=DATASET, variables=list(VARIABLES + TOTAL + (DIRECTION,) + CHOP), service="arco-geo-series",
+                                       chunk_size_limit=0)  # only the hour read (waves_composite.py CHUNKS)
     stamps = ds["time"].values.astype("datetime64[s]").astype(np.int64)
     hours = [i for i, t in enumerate(stamps) if t >= int(run_time.timestamp())][:limit]
     if not hours:
