@@ -58,6 +58,9 @@ STEPS = list(range(0, 48)) + list(range(48, 145, 3)) + list(range(150, 241, 6))
 # Hours a process reads at once: 6 until the seas' three variables (17.11.2026) kept the memory as it was; 2 since
 # 01.12.2026 (the owner: "Yes, A and B"): at 4 the worker reached 23-25 GB and the kernel killed it on a full Tower.
 BLOCK = 2
+# The toolbox's chunk_size_limit: 0 reads only the hours asked for. Its default groups 200 hours into one read: 2 hours
+# took 10.7 GB and 777 MB down instead of 0.3 GB and 18 MB, the same values (16.12.2026; a run 33 GB and 2 h).
+CHUNKS = 0
 CREDIT = "E.U. Copernicus Marine Service Information (BAL, NWS, IBI, BS, MED wave forecasts); Deutscher Wetterdienst (DWD), EWAM (CC BY 4.0)"
 
 
@@ -207,7 +210,7 @@ def make_block(job):
         if not wanted:
             continue
         try:
-            ds = copernicusmarine.open_dataset(dataset_id=dataset, variables=list(VARIABLES + SWELL + SEAS), service="arco-geo-series")
+            ds = copernicusmarine.open_dataset(dataset_id=dataset, variables=list(VARIABLES + SWELL + SEAS), service="arco-geo-series", chunk_size_limit=CHUNKS)
             stamps = ds["time"].values.astype("datetime64[s]").astype(np.int64)
             index = [int(np.nonzero(stamps == t)[0][0]) for t in wanted]
             began = time.time()
@@ -224,6 +227,10 @@ def make_block(job):
                 continue
             ds, wanted = loaded[name]
             grid, height, period = cmems_grid(name, ds, wanted.index(t))
+            # Copernicus lists a new run's hours before it fills them: an hour where every model was still empty made an
+            # empty pack, refused by the server (413) after two hours' work, twice on 16.12.2026.
+            if not np.isfinite(height).any():
+                continue
             reason = quality.waves(height, period)
             if reason:
                 failures.append((name, reason))
@@ -250,7 +257,7 @@ def sea_tiles(have, first):
     for name, dataset in MODELS:
         if name not in have:
             continue
-        ds = copernicusmarine.open_dataset(dataset_id=dataset, variables=list(VARIABLES), service="arco-geo-series")
+        ds = copernicusmarine.open_dataset(dataset_id=dataset, variables=list(VARIABLES), service="arco-geo-series", chunk_size_limit=CHUNKS)
         stamps = ds["time"].values.astype("datetime64[s]").astype(np.int64)
         t = min(have[name])
         began = time.time()
@@ -284,7 +291,7 @@ def main():
     have = {}
     for name, dataset in MODELS:
         try:
-            ds = copernicusmarine.open_dataset(dataset_id=dataset, variables=["VHM0"], service="arco-geo-series")
+            ds = copernicusmarine.open_dataset(dataset_id=dataset, variables=["VHM0"], service="arco-geo-series", chunk_size_limit=CHUNKS)
             stamps = set(int(s) for s in ds["time"].values.astype("datetime64[s]").astype(np.int64))
             have[name] = [t for t in targets if t in stamps]
             print(f"{name}: {len(have[name])} of {len(targets)} hours", flush=True)
