@@ -69,6 +69,8 @@ def main():
         missing = ~np.isfinite(chop)  # the sea: where the model has wind waves (the swell is blank where there is none)
         height, peak, direction = (hour[v].values.astype(np.float32) for v in TOTAL)
         gone = ~np.isfinite(height)
+        if gone.all():  # listed by Copernicus but not filled yet: an empty pack is refused (413; waves_composite.py)
+            continue
         if total.checked("Copernicus", t, quality.waves(height, np.where(gone, np.nan, peak))):
             total.put(t, encode_hour(placement, sample, *(filled(v, gone) for v in (height, peak, direction))))
             heading = hour[DIRECTION].values.astype(np.float32)
