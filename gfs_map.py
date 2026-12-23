@@ -80,7 +80,8 @@ def fetch(run, step):
 
 
 def decode(data):
-    """{"10u"/"10v"/"gust": values} and the grid of one step's file."""
+    """{"10u"/"10v"/"gust": values} and the grid of one step's file; a mean over the hours before (NOAA gives rain and
+    cloud both ways under one name) apart, as "prate_avg"."""
     fields, grid = {}, None
     for message in maplib.grib_messages(data):
         gid = ec.codes_new_from_message(message)
@@ -88,7 +89,8 @@ def decode(data):
             grid = grid or {key: ec.codes_get(gid, key) for key in (
                 "Ni", "Nj", "latitudeOfFirstGridPointInDegrees", "longitudeOfFirstGridPointInDegrees",
                 "iDirectionIncrementInDegrees", "jDirectionIncrementInDegrees", "jScansPositively")}
-            fields[ec.codes_get(gid, "shortName")] = ec.codes_get_values(gid).reshape(grid["Nj"], grid["Ni"])
+            name = ec.codes_get(gid, "shortName") + ("_avg" if ec.codes_get(gid, "stepType") == "avg" else "")
+            fields[name] = ec.codes_get_values(gid).reshape(grid["Nj"], grid["Ni"])
         finally:
             ec.codes_release(gid)
     return fields, grid

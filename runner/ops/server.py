@@ -38,6 +38,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import views  # noqa: E402  (freshness, capacity, admin)
+import access  # noqa: E402  (Cloudflare Access's sign-in checked)
 import adminproxy  # noqa: E402  (admin.meteogust.com through the panel)
 
 HOME = os.environ.get("MG_HOME", "/var/lib/meteogust")
@@ -1123,8 +1124,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def allowed(self):
-        # Through Cloudflare (it adds Cf-Connecting-Ip) only with Access's sign-in in front (its JWT header).
-        if self.headers.get("Cf-Connecting-Ip") and not self.headers.get("Cf-Access-Jwt-Assertion"):
+        # Through Cloudflare (it adds Cf-Connecting-Ip) only with Access's own sign-in, its signature checked.
+        if self.headers.get("Cf-Connecting-Ip") and not access.valid(self.headers.get("Cf-Access-Jwt-Assertion")):
             self.reply(403, "text/plain", b"This panel opens only behind Cloudflare Access (its sign-in isn't set up "
                                          b"for this address yet).\n")
             return False

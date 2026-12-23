@@ -104,16 +104,14 @@ def key(lat, lon):
 
 
 def spots():
-    """The catalog's spots and the riders' public ones (their weights and points)."""
+    """The catalog's spots and the riders' public ones (their weights and points). A list that can't be read stops the
+    job, tried again later: without the catalog 131 spots were 1, published as whole (audit 23.12.2026)."""
     out = []
-    for url, field in ((CATALOG, "spots"), (PUBLIC, "spots")):
-        try:
-            for entry in json.loads(get(url))[field]:
-                spot = entry.get("spot") or {}
-                if isinstance(spot.get("weights"), dict) and spot.get("lat") is not None:
-                    out.append(spot)
-        except Exception as error:
-            print(f"{url}: {error}", flush=True)
+    for url in (CATALOG, PUBLIC):
+        for entry in json.loads(get(url))["spots"]:
+            spot = entry.get("spot") or {}
+            if isinstance(spot.get("weights"), dict) and spot.get("lat") is not None:
+                out.append(spot)
     return out
 
 

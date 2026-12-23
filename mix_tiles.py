@@ -443,11 +443,8 @@ def catalog_points(radius):
     spots, the map and new spots): each spot with its own weights (hidden ones too, a weights-only
     point is a hidden spot), its models' keys turned into the Mix's names (a name two keys share
     takes their sum)."""
-    try:
-        spots = json.loads(get(CATALOG))["spots"]
-    except Exception as error:
-        print(f"No catalog ({error}): its weights left out", flush=True)
-        return []
+    # Not readable: the mix isn't made now (without the spots' weights every hour was made twice, audit 23.12.2026).
+    spots = json.loads(get(CATALOG))["spots"]
     out = []
     for entry in spots:
         spot = entry.get("spot") or {}

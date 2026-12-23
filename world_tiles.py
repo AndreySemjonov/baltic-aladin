@@ -113,14 +113,27 @@ ICON_GRID = {"Ni": 2880, "Nj": 1441, "latitudeOfFirstGridPointInDegrees": 90.0, 
 
 # MARK: The models' fields
 
+def gfs_rate(mean, step, before):
+    """GFS's rain rate over the hours since the step before, from its means since the last 6-hour mark (the mean itself was
+    drawn as the hour's till 24.12.2026: the rain ended late and grew weak). `before`: (its step, its mean) or None."""
+    start = (step - 1) // 6 * 6
+    if before is None or before[0] <= start:
+        return mean
+    return ((step - start) * mean - (before[0] - start) * before[1]) / (step - before[0])
+
+
 def gfs_steps(run, steps):
     """(step, {"10u", "10v", "gust", "lsm"}: values, grid) for each step, downloaded ahead."""
     def fetch(step):
         url = GFS_FILTER.format(day=run.strftime("%Y%m%d"), hour=run.strftime("%H"), step=step)
         return step, gfs_map.nomads_get(url, timeout=180)
+    before = None
     with ThreadPoolExecutor(max_workers=3) as pool:
         for step, data in pool.map(fetch, steps):
             fields, grid = gfs_map.decode(data)
+            if "prate_avg" in fields:
+                mean = fields.pop("prate_avg")
+                fields["prate"], before = gfs_rate(mean, step, before), (step, mean)
             # The weather as the others name it (the spots' air, rain and clouds: the owner,
             # 18.10.2026, step 3): sea-level pressure, the rain rate an hour (kg/m²/s), the cloud.
             if "prmsl" in fields:
@@ -177,13 +190,22 @@ def far_frames(index):
 
 
 def published_index(model):
-    """The set's published index (None when there's none)."""
-    try:
-        request = urllib.request.Request(PUBLISHED.format(model=model) + "?t=%d" % time.time(), headers={"User-Agent": maplib.USER_AGENT})
-        with urllib.request.urlopen(request, timeout=30) as reply:
-            return json.load(reply)
-    except Exception:
-        return None
+    """The set's published index (None when there's none: a 404). One that can't be read stops the job, tried again later:
+    taken as none, it cut a short run's map at day 3 (audit 23.12.2026)."""
+    for attempt in range(4):
+        try:
+            # With our own user agent: the file store's protection answers Python's own with 403
+            # (15.10.2026: read as "nothing published", so a run made again reused its folder's name,
+            # and phones could keep the cached packs of the first).
+            request = urllib.request.Request(PUBLISHED.format(model=model) + "?t=%d" % time.time(), headers={"User-Agent": maplib.USER_AGENT})
+            with urllib.request.urlopen(request, timeout=30) as reply:
+                return json.load(reply)
+        except (urllib.error.URLError, OSError, ValueError) as error:
+            if getattr(error, "code", None) == 404:
+                return None
+            if attempt == 3:
+                raise
+            time.sleep(5 * (attempt + 1))
 
 
 def with_tail(frames, previous):
@@ -772,16 +794,7 @@ def upload(path, data):
 
 
 def published(model):
-    try:
-        # With our own user agent: the file store's protection answers Python's own with 403
-        # (15.10.2026: read as "nothing published", so a run made again reused its folder's name,
-        # and phones could keep the cached packs of the first).
-        request = urllib.request.Request(PUBLISHED.format(model=model) + "?t=%d" % time.time(),
-                                         headers={"User-Agent": maplib.USER_AGENT})
-        with urllib.request.urlopen(request, timeout=30) as reply:
-            return json.load(reply).get("runName")
-    except (urllib.error.URLError, OSError, ValueError):
-        return None
+    return (published_index(model) or {}).get("runName")
 
 
 def in_workers(make_part, workers, model, cells):
@@ -932,6 +945,9 @@ def main():
         print(f"{model}: the spots' cells left out ({error})", flush=True)
         cells = None
 
+    # The hours the source gave, whole or not (empty when worker processes made them: ECMWF's files, each there or an error).
+    given = []
+
     def make(source, cells):
         """The packs of each hour `source` gives, made and sent: (frames, bytes sent, the spots' cells or None, land.pack made)."""
         sample, land, frames, size = None, False, [], 0
@@ -963,6 +979,8 @@ def main():
 
         suffixes = {"file": "", "temp": "-temp", "rain": "-rain", "cloud": "-cloud", "sky": "-sky"}
         for step, fields, grid in source:
+            if tail_from is None or step <= tail_from:
+                given.append(step)
             if "10u" not in fields or "10v" not in fields:
                 print(f"{model} step {step}: no wind, skipped")
                 continue
@@ -1035,6 +1053,9 @@ def main():
         frames, size, cells, land = make(source, cells)
     if not frames:
         raise SystemExit(f"{model}: no frames")
+    # As tiler.Run.finish: over a fifth of the hours missing, the run before stays (audit 23.12.2026).
+    if len(frames) < 0.8 * len(given):
+        raise SystemExit(f"{model}: only {len(frames)} of {len(given)} hours could be read; not published")
     if short or tail_from is not None:
         own = len(frames)
         frames = with_tail(frames, published_index(model))
