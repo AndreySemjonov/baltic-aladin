@@ -9,6 +9,8 @@
 set -uo pipefail
 REGION=${1:-tarifa}
 HOURS=${2:-48}
+# Paused while this file is there (the owner, 26.12.2026: "pause WRF calculations till I tell"); the Mac has its own.
+[ -e /root/wrf-logs/PAUSED ] && { echo "WRF is paused (/root/wrf-logs/PAUSED)"; exit 0; }
 # Cape Town after the night's Tarifa, as on the Mac (mac_wrf.sh; the owner, 1.11.2026, option A): each region waits for
 # the Mac's own state and runs only when the Mac doesn't make it.
 # The ECMWF-driven Tarifa test ran here last (1.11.2026) until the owner moved it to the Mac after Cape Town (2.11.2026:

@@ -12,6 +12,8 @@
 set -uo pipefail
 REGION=${1:-tarifa}
 HOURS=${2:-48}
+# Paused while this file is there (the owner, 26.12.2026: "pause WRF calculations till I tell"); the Tower has its own.
+[ -e "$HOME/wrf-logs/PAUSED" ] && { echo "WRF is paused (~/wrf-logs/PAUSED)"; exit 0; }
 # Cape Town after the night's Tarifa (the owner, 1.11.2026: "option A for now, but later we will need to go with B"):
 # the evening start runs both, one after the other; for B, drop the hour's test. All inside one if, read by bash before
 # it runs, so the git pull in the runs can't change what this script reads next.
