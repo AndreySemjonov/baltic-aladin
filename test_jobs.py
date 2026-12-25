@@ -5,12 +5,15 @@ import hashlib
 import io
 import json
 import sys
+import tempfile
 import time
 import urllib.error
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "runner" / "ops"))
+sys.path.insert(0, str(Path(__file__).parent / "wrf_poc"))
 import access  # noqa: E402
+import mac_beat  # noqa: E402
 import mix_tiles  # noqa: E402
 import spot_points  # noqa: E402
 import world_tiles  # noqa: E402
@@ -76,4 +79,12 @@ other = b64(json.dumps({"aud": [access.AUDIENCE], "iss": access.TEAM, "exp": tim
 for bad in (None, "", "x", "a.b.c", f"{head}.{other}.{signature}", f"{head}.{body}.", token(exp=time.time() - 1),
             token(aud=["another"]), token(iss="https://evil.cloudflareaccess.com"), token(alg="none")):
     assert not access.valid(bad), bad
+
+# The Mac's beat: a run stopped by the pause isn't "going" any more.
+with tempfile.TemporaryDirectory() as logs:
+    mac_beat.wrf_state.LOCAL = f"{logs}/.state-{{region}}.json"
+    Path(f"{logs}/.state-tarifa.json").write_text(json.dumps({"stage": "wps", "t": time.time(), "started": time.time()}))
+    assert mac_beat.wrf_now("tarifa")["stage"] == "wps"
+    Path(f"{logs}/PAUSED").touch()
+    assert mac_beat.wrf_now("tarifa") is None
 print("jobs: ok")

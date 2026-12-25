@@ -191,7 +191,8 @@ function laneData(maps, fr, f, now, s) {
       : cad && lastAvail ? lastAvail + cad : towerNext || (last ? last.run + (m.interval + m.delay) * 3600 : null);
     const fresh = freshBySet[set];
     let status = "ok";
-    if (fresh) status = fresh.status;
+    if (wrf && f && f.wrf && f.wrf.paused) status = "paused";
+    else if (fresh) status = fresh.status;
     else if (!m.unlisted && last && now - (runs.filter((r) => r.published).pop() || last).run > (m.interval + m.delay) * 3600 + 3600) status = "bad";
     // Without an "available" moment (our own products, sources Open-Meteo doesn't have): the jobs' own minutes.
     const procOnly = !wrf && !runTimes.length && !inputs;
@@ -919,7 +920,7 @@ function Lanes({ lanes, now, sel, setSel, back, ahead, band, slots, wrf, head })
     ${rows.map(({ g, l, y: y0, lay }) => { if (g) return html`<text class="grp" x="0" y=${y0 + 16}>${g.toUpperCase()}</text>
       ${compact ? html`<text class="grp" x=${W} y=${y0 + 16} text-anchor="end"><tspan style="fill:var(--home)">TOWER</tspan> · <tspan style="fill:var(--mac)">MAC</tspan> · GITHUB · <tspan style="fill:var(--bad)">SKIPPED</tspan></text>` : null}`;
       // On a phone the lane's name line, then its bars from y (below it).
-      const y = y0 + NAME_H, dot = l.unlisted ? "var(--muted)" : l.status === "bad" ? "var(--bad)" : l.status === "proc" ? "var(--accent)" : l.status === "wait" ? "var(--warn)" : "var(--ok)";
+      const y = y0 + NAME_H, dot = l.unlisted || l.status === "paused" ? "var(--muted)" : l.status === "bad" ? "var(--bad)" : l.status === "proc" ? "var(--accent)" : l.status === "wait" ? "var(--warn)" : "var(--ok)";
       // The lane's details below open from its name only (the left column; a phone: its name line), not its bars or
       // the empty time (the owner, 25.10.2026: a click pins a bar's card instead of jumping to them).
       const onName = (ev) => { const b = ev.currentTarget.ownerSVGElement.getBoundingClientRect();
@@ -931,7 +932,7 @@ function Lanes({ lanes, now, sel, setSel, back, ahead, band, slots, wrf, head })
         Math.max(8, Math.floor((W - 26 - (mins(l.towerT) + " · " + mins(l.ghT) + (l.skipped ? ` · ${l.skipped}/${l.offered}` : "")).length * 7.3) / 6.6)))}</text>
       <text class="ours cap" x=${W - 2} y=${y0 + 13} text-anchor="end"><tspan style=${"fill:var(--home)" + (l.procOnly ? ";font-style:italic" : "")}>${mins(l.towerT)}</tspan><tspan style="fill:var(--faint)"> · </tspan>${l.macT != null ? html`<tspan style="fill:var(--mac)">${mins(l.macT)}</tspan><tspan style="fill:var(--faint)"> · </tspan>` : null}<tspan style=${"fill:var(--muted)" + (l.procOnly ? ";font-style:italic" : "")}>${mins(l.ghT)}</tspan>${l.skipped ? html`<tspan style="fill:var(--bad)"> · ${l.skipped}/${l.offered}</tspan>` : null}</text>`
       : html`${l.wrf || !lay.kg ? null : html`<text class="src" x=${X0 - 6} y=${y + 14} text-anchor="end">GitHub${lay.kg > 1 ? " ×" + lay.kg : ""}</text>`}
-      <text class="src" x=${X0 - 6} y=${y + lay.t(null) + 23} text-anchor="end" style="fill:var(--home)">${l.wrf ? html`<tspan style="fill:var(--mac)">Mac</tspan><tspan style="fill:var(--faint)"> · </tspan>Tower` : l.feed ? l.feed.maker.split(" · ").map((m, i) => html`${i ? html`<tspan style="fill:var(--faint)"> · </tspan>` : null}<tspan style=${`fill:${m === "Tower" ? "var(--home)" : m === "Mac" ? "var(--mac)" : m === "GitHub" ? "var(--muted)" : "var(--accent)"}`}>${m}</tspan>`) : "Tower"}${lay.kt > 1 ? " ×" + lay.kt : ""}</text>
+      <text class="src" x=${X0 - 6} y=${y + lay.t(null) + 23} text-anchor="end" style="fill:var(--home)">${l.status === "paused" ? html`<tspan style="fill:var(--muted)">paused</tspan>` : l.wrf ? html`<tspan style="fill:var(--mac)">Mac</tspan><tspan style="fill:var(--faint)"> · </tspan>Tower` : l.feed ? l.feed.maker.split(" · ").map((m, i) => html`${i ? html`<tspan style="fill:var(--faint)"> · </tspan>` : null}<tspan style=${`fill:${m === "Tower" ? "var(--home)" : m === "Mac" ? "var(--mac)" : m === "GitHub" ? "var(--muted)" : "var(--accent)"}`}>${m}</tspan>`) : "Tower"}${lay.kt > 1 ? " ×" + lay.kt : ""}</text>
       <circle cx="8" cy=${y + 15} r="4" fill=${dot}/>
       <text class="lname" x="18" y=${y + 19}>${l.label.length > 28 ? l.label.slice(0, 27) + "…" : l.label}</text>`}
       ${l.entries.map((e) => entry(l, e, y, lay))}

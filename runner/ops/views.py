@@ -85,6 +85,9 @@ WATCHED = [
     ("helper-gauges", "Gauges file", "helper/gauges.json", "15 min", 5400),
 ]
 
+# WRF is paused while this file is there (tower.sh; the owner, 26.12.2026: "make it stop in pipeline too if it paused").
+WRF_PAUSED = "/root/wrf-logs/PAUSED"
+
 
 def fetch(url, headers=None, timeout=20, method="GET"):
     request = urllib.request.Request(url, headers={**AGENT, **(headers or {})}, method=method)
@@ -378,7 +381,9 @@ class Freshness:
                 first_missing = ours + (12 if key == "wrf_tarifa" else every) * 3600
                 firsts = [a["done"] for a in arrivals.get(om or "ncep_gfs025", []) if a["run"] == first_missing]
                 waited = now - (firsts[-1] if firsts else (maker_done or now))
-            if not maker_run:
+            if key == "wrf_tarifa" and wrf.get("paused"):
+                status, behind_runs = "paused", 0
+            elif not maker_run:
                 status = "unknown" if not ours else "ok"
             elif ours and ours >= maker_run:
                 status = "ok"
@@ -628,7 +633,7 @@ class Admin:
             except Exception:
                 age = None
             return {"key": key, "name": name, "usual": usual, "age": round(age) if age is not None else None,
-                    "late": age is None or age > late}
+                    "late": (age is None or age > late) and not (key.startswith("wrf-") and os.path.exists(WRF_PAUSED))}
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(8) as pool:
             feeds = list(pool.map(head, WATCHED))

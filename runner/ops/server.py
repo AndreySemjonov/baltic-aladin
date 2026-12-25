@@ -442,6 +442,8 @@ def wrf_state():
     # The runs' own logs (<UTC start>Z-<region>.log; the folder has others, e.g. core8.log from the core tests).
     logs = sorted(p for p in glob.glob(f"{WRF_LOGS}/*.log") if re.match(r"\d{8}T\d{4}Z-", os.path.basename(p)))
     out = {"running": running, "log": logs[-1] if logs else None}
+    if os.path.exists(views.WRF_PAUSED):
+        out["paused"] = round(os.path.getmtime(views.WRF_PAUSED))
     if logs:
         name = os.path.basename(logs[-1])
         m = re.match(r"(\d{8}T\d{4})Z-(\w+)\.log", name)
@@ -561,7 +563,9 @@ def wrf_phases(start):
 
 
 def wrf_next(now, count=3):
-    """The next WRF starts (unix), from the Tower's tasks in Riga time."""
+    """The next WRF starts (unix), from the Tower's tasks in Riga time; none while it's paused."""
+    if os.path.exists(views.WRF_PAUSED):
+        return []
     out = []
     day = datetime.fromtimestamp(now, RIGA).date()
     for d in range(3):

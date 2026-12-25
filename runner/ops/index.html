@@ -164,7 +164,7 @@ td.r, th.r { text-align: right }
 .st { font: 600 12px/1 var(--body); padding: 5px 8px; border-radius: 5px; white-space: nowrap; display: inline-block }
 .st.ok { background: var(--ok-soft); color: var(--ok) } .st.proc { background: var(--accent-soft); color: var(--accent) }
 .st.wait { background: var(--warn-soft); color: var(--warn) } .st.bad { background: var(--bad-soft); color: var(--bad) }
-.st.unknown { background: var(--line); color: var(--muted) }
+.st.unknown, .st.paused { background: var(--line); color: var(--muted) }
 .where { font: 500 11px/1 var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 3px 5px; margin-left: 4px }
 .where.home { color: var(--accent); border-color: var(--accent) }
 .ftiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px }
@@ -431,7 +431,7 @@ table.ret td.part { opacity: .6 } table.ret td, table.ret th { padding: 5px 10px
 .fbact { margin-top: 10px; align-items: center } .fbnote { flex: 1; min-width: 160px }
 @media (max-width: 760px) { .prow { grid-template-columns: minmax(0, 1fr) } .suggest { justify-content: flex-start }
   .setform { grid-template-columns: minmax(0, 1fr) } .setform input, .setform select { width: 100% } }
-.st.unknown { background: var(--line); color: var(--muted) }
+.st.unknown, .st.paused { background: var(--line); color: var(--muted) }
 /* The spot editor and riders' suggestions, ported from admin.meteogust.com's own page (tools/admin/worker.js in the app's
    repo; the owner, 23.10.2026: "spots missing a lot of from original admin ... so we can retire admin.meteogust.com").
    Its rules, scoped here, with its colour names on the panel's tokens. */

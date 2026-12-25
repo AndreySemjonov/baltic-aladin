@@ -30,6 +30,8 @@ function Top({ f, zone, setZone, tab, fr, cap }) {
       ${behind ? html`<a class="pill bad" href="#freshness" style="text-decoration:none">${behind} model${behind > 1 ? "s" : ""} behind</a>` : null}
       ${f.wrf && f.wrf.running
         ? html`<span class="pill wrf">WRF ${f.wrf.region || ""} running · ${dur(now - (f.wrf.started || now))}</span>`
+        : f.wrf && f.wrf.paused
+        ? html`<span class="pill">WRF paused · since ${clock(f.wrf.paused)}</span>`
         : f.wrf && f.wrf.waiting
         ? html`<span class="pill">WRF waiting for GFS · since ${clock(f.wrf.started)}</span>`
         : html`<span class="pill">WRF idle · next ${clock((f.wrf && f.wrf.next || [])[0])}</span>`}
@@ -220,7 +222,7 @@ const dayRunZ = (t, ref) => {
   return (ref && Math.abs(ref - t) > 20 * 3600 ? d.slice(8, 10) + " " : "") + d.slice(11, 13) + "Z";
 };
 const hrs = (s) => s == null ? "–" : s >= 3600 ? (s / 3600).toFixed(1) + " h" : Math.round(s / 60) + " min";
-const STATUS = { ok: "on time", proc: "processing", wait: "due", bad: "behind", unknown: "no record" };
+const STATUS = { ok: "on time", proc: "processing", wait: "due", bad: "behind", paused: "paused", unknown: "no record" };
 
 function Tabs({ tab, fr, cap }) {
   const bad = fr && fr.counts ? fr.counts.bad : 0;

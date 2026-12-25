@@ -111,7 +111,10 @@ def memory():
 
 
 def wrf_now(region):
-    """The run going (from wrf_state.py's local state), with the model's progress while wrf.exe runs; None when idle."""
+    """The run going (from wrf_state.py's local state), with the model's progress while wrf.exe runs; None when idle or
+    paused (mac_wrf.sh's PAUSED file: a run stopped by it leaves "wrf" as its last word)."""
+    if os.path.exists(os.path.join(os.path.dirname(wrf_state.LOCAL), "PAUSED")):
+        return None
     try:
         with open(wrf_state.LOCAL.format(region=region)) as f:
             state = json.load(f)
